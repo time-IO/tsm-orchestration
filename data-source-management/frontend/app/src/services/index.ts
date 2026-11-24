@@ -9,6 +9,7 @@ import ingestExternalApiZentraController from '@/services/ingest_external_api_ze
 import ingestExternalApiMyAtmosphereController from '@/services/ingest_external_api_myatmosphere';
 import ingestMqttController from '@/services/ingest_mqtt';
 import ingestJournalController from '@/services/ingest_journal';
+import ingestScheduleController from '@/services/ingest_schedule';
 import ingestDatabaseController from '@/services/ingest_database';
 import ingestSftpController from '@/services/ingest_sftp';
 import ingestHttpController from '@/services/ingest_http';
@@ -54,6 +55,7 @@ export const API = {
   ingestExternalApiMyAtmosphere: ingestExternalApiMyAtmosphereController,
   ingestMqtt: ingestMqttController,
   ingestJournal: ingestJournalController,
+  ingestSchedule: ingestScheduleController,
   ingestSftp: ingestSftpController,
   ingestSftpStorage: ingestSftpStorageController,
   ingestExternalSftp: ingestExternalSftpController,
