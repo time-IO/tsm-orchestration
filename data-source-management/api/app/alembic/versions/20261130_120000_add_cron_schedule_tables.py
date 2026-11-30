@@ -1,8 +1,8 @@
 """add_cron_schedule_tables
 
 Revision ID: 5c1e7a9d3b42
-Revises: b71df45e920a
-Create Date: 2026-11-05 12:00:00.000000
+Revises: 5069b8594760
+Create Date: 2026-11-30 12:00:00.000000
 
 """
 
@@ -15,7 +15,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "5c1e7a9d3b42"
-down_revision: Union[str, Sequence[str], None] = "b71df45e920a"
+down_revision: Union[str, Sequence[str], None] = "5069b8594760"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
