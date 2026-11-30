@@ -1,10 +1,12 @@
 from copy import deepcopy
 import re
+import logging
 
 import pandas as pd
 
-from timeio.errors import ParsingError
 from timeio.parser.csv_parser import CsvParser
+
+logger = logging.getLogger(__name__)
 
 VALUES_PER_SENSOR = 5
 EXPECTED_FIELD_COUNT = 1 + 12 * VALUES_PER_SENSOR
@@ -38,6 +40,7 @@ class TrueLog100Parser(CsvParser):
     applied. An optional three-field metadata header is appended to each
     repaired measurement as columns 61–63. Checksum lines are discarded,
     without validating the checksum. Headerless exports remain supported.
+    Unrepairable short rows are skipped with a warning and original line number.
     """
 
     def __init__(self):
@@ -80,11 +83,14 @@ class TrueLog100Parser(CsvParser):
                     missing_fields -= VALUES_PER_SENSOR - 1
 
             if missing_fields:
-                raise ParsingError(
-                    f"TrueLog100 line {line_number}: cannot repair row to "
-                    f"{EXPECTED_FIELD_COUNT} fields "
-                    f"(found {len(repaired)} after cleanup)"
+                logger.warning(
+                    "TrueLog100 line %s: skipping unrepairable row; cannot repair "
+                    "row to %s fields (found %s after cleanup)",
+                    line_number,
+                    EXPECTED_FIELD_COUNT,
+                    len(repaired),
                 )
+                continue
             if header is not None:
                 repaired.extend(header.split(","))
             lines.append(",".join(repaired))

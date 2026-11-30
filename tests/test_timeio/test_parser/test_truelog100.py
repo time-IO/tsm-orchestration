@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from timeio.errors import EmptyDataError, ParsingError
+from timeio.errors import EmptyDataError
 from timeio.parser import CsvParser, TrueLog100Parser, get_parser
 
 SETTINGS = {
@@ -122,9 +122,42 @@ def test_empty_data(rawdata):
         TIMESTAMP + ",1" * 57 + ",,",  # Four fields would overshoot the width.
     ],
 )
-def test_unrepairable_rows_raise(row):
-    with pytest.raises(ParsingError, match="line 2: cannot repair row"):
-        TrueLog100Parser().do_parse("\n" + row, "project", "thing")
+def test_unrepairable_rows_are_skipped_with_warning(row, caplog):
+    before = "13.09.2025 03:44:37" + ",1.25" * 60
+    after = "13.09.2025 04:04:37" + ",2.5" * 60
+    rawdata = "\n".join(["1234,7,6.38", before, "", row, after, "Checksum=5254"])
+    parser = TrueLog100Parser()
+
+    with caplog.at_level("WARNING", logger="timeio.parser.truelog100_parser"):
+        df = parser.do_parse(rawdata, "project", "thing")
+
+    assert df.shape == (2, 63)
+    assert (df.iloc[0].loc[1:60] == 1.25).all()
+    assert (df.iloc[1].loc[1:60] == 2.5).all()
+    assert df[61].tolist() == [1234, 1234]
+    assert df[62].tolist() == [7, 7]
+    assert df[63].tolist() == [6.38, 6.38]
+    assert df.index.tolist() == [
+        pd.Timestamp("2025-09-13 03:44:37", tz="Etc/GMT-1"),
+        pd.Timestamp("2025-09-13 04:04:37", tz="Etc/GMT-1"),
+    ]
+    assert parser.start_date == "2025-09-13T03:44:37+01:00"
+    assert parser.end_date == "2025-09-13T04:04:37+01:00"
+    warnings = [
+        record
+        for record in caplog.records
+        if record.name == "timeio.parser.truelog100_parser"
+    ]
+    assert len(warnings) == 1
+    assert warnings[0].levelname == "WARNING"
+    assert "TrueLog100 line 4: skipping unrepairable row" in warnings[0].getMessage()
+
+
+def test_all_unrepairable_rows_report_empty_data(caplog):
+    with caplog.at_level("WARNING", logger="timeio.parser.truelog100_parser"):
+        with pytest.raises(EmptyDataError):
+            TrueLog100Parser().do_parse(TIMESTAMP + ",1" * 55, "project", "thing")
+    assert "TrueLog100 line 1: skipping unrepairable row" in caplog.text
 
 
 def test_attached_sample():
