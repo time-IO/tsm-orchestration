@@ -160,3 +160,66 @@ def test_fixed_timezone_in_winter_and_summer():
         "2025-07-15T12:00:00+01:00",
     ]
     assert df.index.tz_convert("UTC").hour.tolist() == [11, 11]
+
+
+@pytest.mark.parametrize("linebreak", ["\n", "\r\n"])
+@pytest.mark.parametrize("trailing_newline", [False, True])
+def test_header_metadata_is_appended_after_sensor_repair(linebreak, trailing_newline):
+    complete = TIMESTAMP + ",1.25" * 60
+    missing = "13.09.2025 04:04:37" + "," * 12
+    rawdata = linebreak.join(["1234,7,6.38", complete, "", missing, "Checksum=5254"])
+    if trailing_newline:
+        rawdata += linebreak
+
+    df = TrueLog100Parser().do_parse(rawdata, "project", "thing")
+
+    assert df.shape == (2, 63)
+    assert list(df.columns) == list(range(1, 64))
+    assert (df.iloc[0].loc[1:60] == 1.25).all()
+    assert df.iloc[1].loc[1:60].isna().all()
+    assert df[61].tolist() == [1234, 1234]
+    assert df[62].tolist() == [7, 7]
+    assert df[63].tolist() == [6.38, 6.38]
+    assert df.index[-1] == pd.Timestamp("2025-09-13 04:04:37", tz="Etc/GMT-1")
+
+
+def test_header_metadata_does_not_leak_between_files():
+    parser = TrueLog100Parser()
+    row = TIMESTAMP + ",1" * 60
+    first = parser.do_parse("1234,7,6.38\n" + row, "project", "thing")
+    second = parser.do_parse("5678,8,6.40\n" + row, "project", "thing")
+    headerless = parser.do_parse(row, "project", "thing")
+    assert first.iloc[0].loc[61:63].tolist() == [1234, 7, 6.38]
+    assert second.iloc[0].loc[61:63].tolist() == [5678, 8, 6.40]
+    assert headerless.shape == (1, 60)
+
+
+def test_header_and_footer_without_measurements():
+    with pytest.raises(EmptyDataError):
+        TrueLog100Parser().do_parse("1234,7,6.38\nChecksum=5254", "project", "thing")
+
+
+def test_actual_tru_file():
+    fixture = Path(__file__).parent / "fixtures" / "20210510160435_4_191123204347.tru"
+    # Decode bytes directly to exercise the original Windows line endings.
+    rawdata = fixture.read_bytes().decode("utf-8")
+    parser = get_parser("truelog100", None)
+    df = parser.do_parse(rawdata, "project", "thing")
+
+    assert df.shape == (40, 63)
+    assert list(df.columns) == list(range(1, 64))
+    pd.testing.assert_index_equal(
+        df.index,
+        pd.date_range(
+            "2021-05-10 09:34:35", periods=40, freq="10min", tz="Etc/GMT-1", name=0
+        ),
+    )
+    assert not df.isna().any().any()
+    assert df.iloc[0].loc[1:5].tolist() == [11437, 16.53, 29.88, 13.266, 6.40]
+    assert df.iloc[-1].loc[56:60].tolist() == [11289, 17.04, 30.61, 9.281, 6.40]
+    # Header metadata is repeated on all measurements, after the 60 sensor values.
+    assert df[61].tolist() == [4] * 40
+    assert df[62].tolist() == [20] * 40
+    assert df[63].tolist() == [6.52] * 40
+    assert parser.start_date == "2021-05-10T09:34:35+01:00"
+    assert parser.end_date == "2021-05-10T16:04:35+01:00"
