@@ -15,12 +15,13 @@ from pathlib import Path
 import click
 import psycopg
 
-from timeio.cron import db, jobs, legacy
+from timeio.cron import db, jobs, legacy  # TODO(cron-legacy): drop legacy
 from timeio.common import get_envvar, setup_logging
 
 logger = logging.getLogger("cron-scheduler")
 
 DEFAULT_CRON_DIR = "/tmp/crontab"
+# TODO(cron-legacy): remove after the initial import
 DEFAULT_LEGACY_CRONTAB = "/tmp/cron/crontab.txt"
 IMPORT_ERROR_AFTER = 5
 
@@ -44,14 +45,15 @@ class Scheduler:
         self.path = self.dir / "crontab.txt"
         self.heartbeat = self.dir / ".heartbeat"
         # read by supercronic-health.sh
-        self.import_failed = self.dir / ".import-failed"
-        self.legacy = Path(legacy_path)
+        self.import_failed = self.dir / ".import-failed"  # TODO(cron-legacy)
+        self.legacy = Path(legacy_path)  # TODO(cron-legacy): and the legacy_path arg
         self.poll = poll
         self.proc: subprocess.Popen | None = None
         self.last_hash: str | None = None
-        self.import_failures = 0
+        self.import_failures = 0  # TODO(cron-legacy)
         self._last_skips: frozenset[str] = frozenset()
 
+    # TODO(cron-legacy): remove after the initial import
     def _import(self, conn: psycopg.Connection, tables_id: str) -> bool:
         """Back up, import and mark the legacy crontab. False keeps the legacy file."""
         try:
@@ -89,6 +91,7 @@ class Scheduler:
     def compute(self) -> str:
         """Return the crontab supercronic should run; legacy while the import is pending."""
         with db.connect(self.dsn) as conn:
+            # TODO(cron-legacy): remove up to the unlink after the initial import
             if self.legacy.is_file():
                 tables_id = db.tables_id(conn)
                 if not legacy.is_imported(self.legacy, tables_id):
@@ -143,6 +146,7 @@ class Scheduler:
         except Exception:
             logger.exception("initial crontab update failed")
         if not self.path.is_file():
+            # TODO(cron-legacy): keep only the else branch
             # DB unreachable on a fresh start: the legacy file beats running nothing
             if self.legacy.is_file():
                 logger.warning(f"starting with the legacy crontab {self.legacy}")
@@ -191,6 +195,7 @@ def main(render_only: bool):
     scheduler = Scheduler(
         dsn,
         os.environ.get("CRON_DIR", DEFAULT_CRON_DIR),
+        # TODO(cron-legacy): remove with the legacy_path arg
         os.environ.get("CRON_LEGACY_CRONTAB", DEFAULT_LEGACY_CRONTAB),
         int(os.environ.get("CRON_SCHEDULER_POLL_INTERVAL_SECONDS", "60")),
     )

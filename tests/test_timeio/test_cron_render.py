@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from timeio.cron import jobs, legacy, schedule
+from timeio.cron import jobs, legacy, schedule  # TODO(cron-legacy): drop legacy
 
 U1 = "00000000-0000-0000-0000-000000000001"
 U2 = "00000000-0000-0000-0000-000000000002"
@@ -120,6 +120,7 @@ def test_render_sanitizes_comment_newlines():
     assert "| a b |" in text and text.count("\n") == 2
 
 
+# TODO(cron-legacy)
 LEGACY = f"""\
 # * * * * * /place-sms-and-other-manual-commands-here.sh
 */30 * * * * * * python3 /scripts/mqtt_sync_wrapper.py mqtt-monitoring > $STDOUT 2> $STDERR
@@ -134,6 +135,7 @@ LEGACY = f"""\
 """
 
 
+# TODO(cron-legacy)
 def test_parse_legacy_crontab():
     parsed = legacy.parse_legacy_crontab(LEGACY)
     kinds = [(j.kind, j.target, j.days, j.jitter, j.enabled) for j in parsed.jobs]
@@ -151,6 +153,7 @@ def test_parse_legacy_crontab():
     assert [n for n, _ in parsed.unknown] == [1, 9, 10]
 
 
+# TODO(cron-legacy)
 @pytest.mark.parametrize(
     ("line", "unknown"),
     [
@@ -165,6 +168,7 @@ def test_parse_legacy_commented_lines(line, unknown):
     assert bool(legacy.parse_legacy_crontab(line + "\n").unknown) is unknown
 
 
+# TODO(cron-legacy)
 def test_parse_legacy_seven_field_resync_is_unknown():
     parsed = legacy.parse_legacy_crontab(
         f"* * * * * * * {CMD} resync-range {U1} {SUFFIX}\n"
@@ -172,6 +176,7 @@ def test_parse_legacy_seven_field_resync_is_unknown():
     assert not parsed.jobs and len(parsed.unknown) == 1
 
 
+# TODO(cron-legacy)
 @pytest.mark.parametrize(
     ("command", "expected"),
     [("sleep 12 && python3 x", 12), ("sleep 99 && x", 59), ("python3 x", None)],
@@ -191,6 +196,7 @@ def test_render_normalizes_whitespace_and_rejects_bad_params():
     assert len(skipped) == 2 and text.count("python3") == 1
 
 
+# TODO(cron-legacy)
 @pytest.mark.parametrize(
     "args",
     [
@@ -208,6 +214,7 @@ def test_parse_legacy_rejects_unexpected_args(args):
     assert not parsed.jobs and len(parsed.unknown) == 1
 
 
+# TODO(cron-legacy)
 def test_parse_legacy_accepts_days_equals_and_uppercase_uuid():
     text = (
         f"0 * * * * {CMD} resync-range {U1.upper()} --days=30 {SUFFIX}\n"
@@ -247,6 +254,7 @@ def test_render_mqtt_monitoring_seven_fields():
     assert f"\n*/30 * * * * * * sleep 0 && {CMD} mqtt-monitoring {SUFFIX}\n" in text
 
 
+# TODO(cron-legacy)
 PROD_SHAPES = f"""\
 */30 * * * * * * /scripts/mqtt_sync_wrapper.py mqtt-monitoring > $STDOUT 2>$STDERR
 0 4 * * MON /scripts/mqtt_sync_wrapper resync-range {U1} --days 8 > $STDOUT 2>$STDERR
@@ -256,6 +264,7 @@ PROD_SHAPES = f"""\
 """
 
 
+# TODO(cron-legacy)
 def test_parse_legacy_prod_shapes():
     parsed = legacy.parse_legacy_crontab(PROD_SHAPES)
     assert [
@@ -319,6 +328,7 @@ def test_render_trigger_qc_without_setting_is_skipped():
     assert len(skipped) == 1
 
 
+# TODO(cron-legacy)
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
@@ -342,6 +352,7 @@ def test_parse_legacy_trigger_qc(line, expected):
     assert (j.qc_name, j.qc_interval, j.expression, j.enabled) == expected
 
 
+# TODO(cron-legacy)
 @pytest.mark.parametrize(
     "args",
     [
@@ -365,6 +376,7 @@ def test_render_expands_macros():
     assert "\n0 0 * * 0 " in text and "@" not in text.replace("$", "")
 
 
+# TODO(cron-legacy)
 def test_parse_legacy_macros():
     parsed = legacy.parse_legacy_crontab(
         f"@hourly {CMD} resync-range {U1} {SUFFIX}\n"

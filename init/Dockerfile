@@ -22,6 +22,7 @@ COPY init.sh /init.sh
 RUN chown tsm /init.sh
 USER tsm
 RUN mkdir /home/tsm/html
+# TODO(cron-legacy): drop /tmp/volume/cron after the initial import
 RUN mkdir -p /tmp/volume/minio \
     && mkdir -p /tmp/volume/cron \
     && mkdir -p /tmp/volume/database \

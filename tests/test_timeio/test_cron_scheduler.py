@@ -9,10 +9,11 @@ import psycopg
 import pytest
 
 import cron_scheduler
-from timeio.cron import db, legacy
+from timeio.cron import db, legacy  # TODO(cron-legacy): drop legacy
 from timeio.cron.jobs import ScheduleRow
 
 U1 = "00000000-0000-0000-0000-000000000001"
+# TODO(cron-legacy)
 LEGACY = "5 * * * * python3 /scripts/mqtt_sync_wrapper.py sync-thing x\n"
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -24,7 +25,7 @@ class FakeDB:
     """Stands in for the DSM DB behind the timeio.cron.db functions."""
 
     def __init__(self):
-        self.imported = False
+        self.imported = False  # TODO(cron-legacy): imported, tables_id, import_error
         self.tables_id = "1"
         self.schedules = []
         self.down = None
@@ -44,6 +45,7 @@ class FakeDB:
 def fake_db(monkeypatch):
     fake = FakeDB()
 
+    # TODO(cron-legacy): drop import_legacy and the tables_id/import_legacy patches
     def import_legacy(conn, text):
         if fake.import_error:
             raise fake.import_error
@@ -86,6 +88,7 @@ def schedule(ingest_id=1, expression="5 * * * *"):
     return ScheduleRow(ingest_id, U1, "thing", "proj", expression, 0, True, T0)
 
 
+# TODO(cron-legacy)
 def test_legacy_while_import_fails_then_switch(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     fake_db.schedules = [schedule()]
@@ -104,6 +107,7 @@ def test_legacy_while_import_fails_then_switch(scheduler, fake_db):
     assert scheduler.legacy.read_text() == LEGACY
 
 
+# TODO(cron-legacy)
 def test_backup_failure_blocks_import(scheduler, fake_db, monkeypatch):
     scheduler.legacy.write_text(LEGACY)
 
@@ -115,6 +119,7 @@ def test_backup_failure_blocks_import(scheduler, fake_db, monkeypatch):
     assert not fake_db.imported and scheduler.path.read_text() == LEGACY
 
 
+# TODO(cron-legacy)
 def test_import_errors_escalate(scheduler, fake_db, caplog):
     scheduler.legacy.write_text(LEGACY)
     fake_db.import_error = RuntimeError("boom")
@@ -124,6 +129,7 @@ def test_import_errors_escalate(scheduler, fake_db, caplog):
     assert levels[-1] == "ERROR" and levels[0] == "WARNING"
 
 
+# TODO(cron-legacy)
 def test_import_failure_marks_unhealthy_after_retries(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     fake_db.import_error = RuntimeError("boom")
@@ -138,6 +144,7 @@ def test_import_failure_marks_unhealthy_after_retries(scheduler, fake_db):
     assert not scheduler.import_failed.exists()
 
 
+# TODO(cron-legacy)
 def test_blocked_import_marks_unhealthy_at_once(scheduler, fake_db, caplog):
     scheduler.legacy.write_text(LEGACY)
     fake_db.import_error = legacy.ImportBlocked("line 3 cannot be imported")
@@ -147,6 +154,7 @@ def test_blocked_import_marks_unhealthy_at_once(scheduler, fake_db, caplog):
     assert [r.levelname for r in caplog.records if "line 3" in r.message] == ["ERROR"]
 
 
+# TODO(cron-legacy)
 def test_import_marker_removed_when_not_pending(scheduler, fake_db):
     scheduler.import_failed.write_text("old\n")
     scheduler.update()
@@ -160,6 +168,7 @@ def test_no_legacy_file_renders_from_db(scheduler, fake_db):
     assert fake_db.seeded == [False] and not fake_db.imported
 
 
+# TODO(cron-legacy)
 def test_imported_ignores_legacy_file(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     legacy.mark_imported(scheduler.legacy, fake_db.tables_id)
@@ -168,6 +177,7 @@ def test_imported_ignores_legacy_file(scheduler, fake_db):
     assert not (scheduler.legacy.parent / "crontab.txt.pre-db.bkp").exists()
 
 
+# TODO(cron-legacy)
 def test_import_writes_marker_and_runs_once(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     scheduler.update()
@@ -177,6 +187,7 @@ def test_import_writes_marker_and_runs_once(scheduler, fake_db):
     assert not fake_db.imported
 
 
+# TODO(cron-legacy)
 def test_recreated_tables_reimport(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     scheduler.update()
@@ -185,6 +196,7 @@ def test_recreated_tables_reimport(scheduler, fake_db):
     assert fake_db.imported and legacy.is_imported(scheduler.legacy, "2")
 
 
+# TODO(cron-legacy)
 def test_marker_write_failure_keeps_legacy(scheduler, fake_db, monkeypatch):
     scheduler.legacy.write_text(LEGACY)
 
@@ -245,6 +257,7 @@ def test_start_adopts_existing_file(scheduler, fake_db, popen):
     popen.assert_called_once()
 
 
+# TODO(cron-legacy)
 def test_start_db_down_uses_legacy(scheduler, fake_db, popen):
     scheduler.legacy.write_text(LEGACY)
     fake_db.down = psycopg.OperationalError("down")

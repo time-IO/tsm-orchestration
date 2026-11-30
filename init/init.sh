@@ -8,6 +8,7 @@ MINIO_CERT_SOURCE="/tmp/bind/minio"
 MINIO_CERT_TARGET="/tmp/volume/minio/certs"
 MQTT_CERT_SOURCE="/tmp/bind/mqtt"
 MQTT_CERT_TARGET="/tmp/volume/mqtt/certs"
+# TODO(cron-legacy): remove after the initial import
 CRONTAB="/tmp/volume/cron/crontab.txt"
 FLYWAY_CONFIG="/tmp/conf/flyway"
 MOSQUITTO_CONFIG="/tmp/conf/mosquitto"
@@ -23,6 +24,7 @@ mkdir -p /tmp/volume/minio/vol0
 mkdir -p $MQTT_CERT_TARGET
 mkdir -p /tmp/volume/mqtt/auth
 mkdir -p /tmp/volume/mqtt/data
+# TODO(cron-legacy): remove after the initial import
 mkdir -p /tmp/volume/cron
 mkdir -p /tmp/volume/database/pgdata
 mkdir -p /tmp/volume/bento/streams
@@ -144,6 +146,7 @@ else
     fi
 fi
 
+# TODO(cron-legacy): remove after the initial import
 # Create crontab.txt if it not already exists
 if [ ! -f $CRONTAB ]; then
     touch $CRONTAB
@@ -158,6 +161,7 @@ fi
 # only run if USE_CHOWN is set to "true"
 if [ "${USE_CHOWN}" == "true" ]; then
     echo "Setting ownership of volume directories (except minio) to ${SYSTEM_USER}:${SYSTEM_USER}."
+    # TODO(cron-legacy): drop /tmp/volume/cron after the initial import
     chown -R ${SYSTEM_USER}:${SYSTEM_USER} \
         /tmp/volume/mqtt \
         /tmp/volume/cron \
