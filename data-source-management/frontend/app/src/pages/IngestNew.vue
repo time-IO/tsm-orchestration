@@ -11,7 +11,6 @@
       <IngestOptionCluster
         v-for="cluster in clusters"
         :key="cluster.name"
-        v-model:selected-variant="selectedVariant"
         :cluster="cluster"
         :variants="externalApis"
         @help="helpOption = $event"
@@ -23,7 +22,6 @@
     <IngestOptionHelpDialog
       :option="helpOption"
       :icon="helpCluster?.icon"
-      :source-label="helpOption?.variantSelect ? selectedVariant?.label : undefined"
       @close="helpOption = null"
     />
   </q-page>
@@ -181,7 +179,6 @@ const externalApis: IngestVariant[] = [
 
 const router = useRouter();
 
-const selectedVariant = ref<IngestVariant | null>(null);
 const helpOption = ref<IngestOption | null>(null);
 /** The cluster of the ingest whose help is open; its icon heads the dialog. */
 const helpCluster = computed(() =>

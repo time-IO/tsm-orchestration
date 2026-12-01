@@ -15,7 +15,6 @@
       <div class="row q-col-gutter-md">
         <div v-for="option in cluster.items" :key="option.name" class="col-12 col-md-6 col-lg-12">
           <IngestOptionCard
-            v-model:selected-variant="selectedVariant"
             :option="option"
             :variants="variants"
             @help="emit('help', $event)"
@@ -39,8 +38,6 @@ withDefaults(
   }>(),
   { variants: () => [] },
 );
-
-const selectedVariant = defineModel<IngestVariant | null>('selectedVariant', { default: null });
 
 const emit = defineEmits<{
   help: [option: IngestOption];
