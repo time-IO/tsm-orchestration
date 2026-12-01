@@ -23,7 +23,6 @@ services:
     volumes:
       # Mount Persistence Volumes to set ownership and permissions
       - "${OBJECT_STORAGE_PERSISTENCE_VOLUME:-object-storage}:/tmp/volume/minio"
-      # TODO(cron-legacy): remove after the initial import
       - "${CRON_PERSISTENCE_VOLUME:-crontab}:/tmp/volume/cron"
       - "${DATABASE_PERSISTENCE_VOLUME:-database}:/tmp/volume/database"
       - "${MQTT_PERSISTENCE_VOLUME:-mqtt-broker}:/tmp/volume/mqtt"
@@ -1291,7 +1290,6 @@ services:
       timeout: 3s
       retries: 5
     volumes:
-      # TODO(cron-legacy): remove after the initial import
       - "${CRON_PERSISTENCE_VOLUME:-crontab}:/tmp/cron"
     logging:
       options:
@@ -1410,6 +1408,5 @@ volumes:
   visualization:
   mqtt-broker:
   object-storage:
-  # TODO(cron-legacy): remove after the initial import
   crontab:
   bento:

@@ -24,7 +24,6 @@ mkdir -p /tmp/volume/minio/vol0
 mkdir -p $MQTT_CERT_TARGET
 mkdir -p /tmp/volume/mqtt/auth
 mkdir -p /tmp/volume/mqtt/data
-# TODO(cron-legacy): remove after the initial import
 mkdir -p /tmp/volume/cron
 mkdir -p /tmp/volume/database/pgdata
 mkdir -p /tmp/volume/bento/streams
@@ -161,7 +160,6 @@ fi
 # only run if USE_CHOWN is set to "true"
 if [ "${USE_CHOWN}" == "true" ]; then
     echo "Setting ownership of volume directories (except minio) to ${SYSTEM_USER}:${SYSTEM_USER}."
-    # TODO(cron-legacy): drop /tmp/volume/cron after the initial import
     chown -R ${SYSTEM_USER}:${SYSTEM_USER} \
         /tmp/volume/mqtt \
         /tmp/volume/cron \

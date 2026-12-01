@@ -2,7 +2,7 @@
 
 # healthy: supercronic runs and cron_scheduler.py touched its heartbeat within 3 polls
 poll="${CRON_SCHEDULER_POLL_INTERVAL_SECONDS:-60}"
-heartbeat="${CRON_DIR:-/tmp/crontab}/.heartbeat"
+heartbeat="${CRON_DIR:-/tmp/cron/rendered}/.heartbeat"
 
 running=false
 for cmd in /proc/[0-9]*/cmdline; do
