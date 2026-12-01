@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import IngestOptionCard from '@/components/IngestOptionCard.vue';
-import type { IngestVariant, IngestCluster, IngestOption } from '@/components/ingestOptions';
+import type { IngestVariant, IngestCluster, IngestOption } from '@/services/types';
 
 withDefaults(
   defineProps<{

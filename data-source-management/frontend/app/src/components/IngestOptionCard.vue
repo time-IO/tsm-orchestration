@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import type { IngestVariant, IngestOption } from '@/components/ingestOptions';
+import type { IngestVariant, IngestOption } from '@/services/types';
 
 withDefaults(
   defineProps<{

@@ -30,7 +30,7 @@
 import { computed, ref } from 'vue';
 import IngestOptionCluster from '@/components/IngestOptionCluster.vue';
 import IngestOptionHelpDialog from '@/components/IngestOptionHelpDialog.vue';
-import type { IngestVariant, IngestCluster, IngestOption } from '@/components/ingestOptions';
+import type { IngestVariant, IngestCluster, IngestOption } from '@/services/types';
 
 const clusters: IngestCluster[] = [
   {

@@ -161,7 +161,7 @@ import {
   mdiServerNetwork,
 } from '@quasar/extras/mdi-v7';
 import { useSyncedLoop } from '@/composables/useSyncedLoop';
-import type { IngestFlowType } from '@/components/ingestDataFlow';
+import type { IngestFlowType } from '@/services/types';
 
 const props = withDefaults(
   defineProps<{

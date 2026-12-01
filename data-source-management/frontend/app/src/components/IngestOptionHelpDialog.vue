@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import IngestDataFlow from '@/components/IngestDataFlow.vue';
-import type { IngestOption } from '@/components/ingestOptions';
+import type { IngestOption } from '@/services/types';
 
 defineProps<{
   option: IngestOption | null;
