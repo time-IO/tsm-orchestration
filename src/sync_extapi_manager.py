@@ -6,7 +6,7 @@ import json
 from requests.exceptions import HTTPError
 
 from timeio.mqtt import AbstractHandler, MQTTMessage
-from timeio.common import get_envvar, setup_logging
+from timeio.common import get_envvar, get_envvar_as_list, setup_logging
 from timeio.feta import Thing
 from timeio.typehints import MqttPayload
 from timeio.journaling import Journal
@@ -21,7 +21,9 @@ from timeio.ext_api import (
     NmApiSyncer,
     SensotoApiSyncer,
     ZentraApiSyncer,
+    MyAtmosphereApiSyncer,
     ExtApiRequestError,
+    ExtApiPartialResult,
     NoHttpsError,
 )
 
@@ -33,7 +35,7 @@ class SyncExtApiManager(AbstractHandler):
 
     def __init__(self):
         super().__init__(
-            topic=get_envvar("TOPIC"),
+            topics=get_envvar_as_list("TOPIC"),
             mqtt_broker=get_envvar("MQTT_BROKER"),
             mqtt_user=get_envvar("MQTT_USER"),
             mqtt_password=get_envvar("MQTT_PASSWORD"),
@@ -55,6 +57,7 @@ class SyncExtApiManager(AbstractHandler):
             "nm": NmApiSyncer(),
             "sensoto": SensotoApiSyncer(),
             "zentra": ZentraApiSyncer(),
+            "myatmosphere": MyAtmosphereApiSyncer(),
         }
 
     def act(self, content: MqttPayload.SyncExtApiT, message: MQTTMessage):
@@ -63,6 +66,9 @@ class SyncExtApiManager(AbstractHandler):
         syncer = self.sync_handlers[ext_api_name]
         try:
             data = syncer.fetch_api_data(thing, content)
+        except ExtApiPartialResult as e:
+            journal.warning(e.msg, thing.uuid)
+            data = e.data
         except (ExtApiRequestError, NoHttpsError) as e:
             journal.error(e.msg, thing.uuid)
             return

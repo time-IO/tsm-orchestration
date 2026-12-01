@@ -29,6 +29,11 @@ class IngestType(str, Enum):
         return self.value
 
 
+REPARSABLE_INGEST_TYPES = frozenset(
+    {IngestType.SFTP, IngestType.EXTERNAL_SFTP, IngestType.HTTP}
+)
+
+
 class ApiType(str, Enum):
     BOSCH = "bosch"
     DWD = "dwd"
@@ -38,6 +43,7 @@ class ApiType(str, Enum):
     UBA = "uba"
     SENSOTO = "sensoto"
     ZENTRA = "zentra"
+    MYATMOSPHERE = "myatmosphere"
 
     @classmethod
     def from_string(cls, value: str) -> "ApiType":
@@ -61,7 +67,7 @@ class ApiType(str, Enum):
 
 class ParserType(str, Enum):
     CSV = "csv"
-    MQTT = "mqtt"
+    PREDEFINED = "predefined"
     JSON = "json"
     SOILCAN = "soilcan"
 

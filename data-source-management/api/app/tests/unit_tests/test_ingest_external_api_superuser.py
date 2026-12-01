@@ -13,6 +13,8 @@ from dependencies import (
     get_repo_ingest_external_api_the_things_network,
     get_repo_ingest_external_api_tsystems,
     get_repo_ingest_external_api_uba,
+    get_repo_ingest_external_api_zentra,
+    get_repo_ingest_external_api_myatmosphere,
 )
 from repositories.ingest_external_api_dwd import IngestExternalApiDwdRepository
 from repositories.ingest_external_api_neutron_monitor import (
@@ -28,6 +30,12 @@ from repositories.ingest_external_api_tsystems import (
     IngestExternalApiTSystemsRepository,
 )
 from repositories.ingest_external_api_uba import IngestExternalApiUbaRepository
+from repositories.ingest_external_api_zentra import (
+    IngestExternalApiZentraRepository,
+)
+from repositories.ingest_external_api_myatmosphere import (
+    IngestExternalApiMyAtmosphereRepository,
+)
 from routers import (
     ingest_external_api_dwd,
     ingest_external_api_neutron_monitor,
@@ -35,6 +43,8 @@ from routers import (
     ingest_external_api_the_things_network,
     ingest_external_api_tsystems,
     ingest_external_api_uba,
+    ingest_external_api_zentra,
+    ingest_external_api_myatmosphere,
 )
 
 LIST_CASES = (
@@ -51,6 +61,11 @@ LIST_CASES = (
     ),
     ("/ingest/external-api/tsystems/", get_repo_ingest_external_api_tsystems),
     ("/ingest/external-api/uba/", get_repo_ingest_external_api_uba),
+    ("/ingest/external-api/zentra/", get_repo_ingest_external_api_zentra),
+    (
+        "/ingest/external-api/myatmosphere/",
+        get_repo_ingest_external_api_myatmosphere,
+    ),
 )
 
 PROVIDER_CASES = (
@@ -66,6 +81,8 @@ PROVIDER_CASES = (
     ),
     (ingest_external_api_tsystems, IngestExternalApiTSystemsRepository),
     (ingest_external_api_uba, IngestExternalApiUbaRepository),
+    (ingest_external_api_zentra, IngestExternalApiZentraRepository),
+    (ingest_external_api_myatmosphere, IngestExternalApiMyAtmosphereRepository),
 )
 REPOSITORY_CLASSES = tuple(repository_class for _, repository_class in PROVIDER_CASES)
 
@@ -190,10 +207,10 @@ def test_create_accepts_superuser_permission_group(repository_class):
 
 
 @pytest.mark.parametrize("repository_class", REPOSITORY_CLASSES)
-def test_update_accepts_superuser_permission_group(repository_class):
+def test_update_passes_superuser_scope_to_find_one(repository_class):
     repo = repository_class(MagicMock())
     repo.find_one = MagicMock(side_effect=StopAfterAuthorization)
-    payload = SimpleNamespace(permission_group_id=999)
+    payload = SimpleNamespace()
     access_scope = AccessScope([], is_superuser=True)
 
     with pytest.raises(StopAfterAuthorization):
@@ -209,16 +226,5 @@ def test_create_keeps_permission_group_check(repository_class):
 
     with pytest.raises(HTTPException) as exc_info:
         repo.create(payload, {}, AccessScope([1]))
-
-    assert exc_info.value.status_code == 403
-
-
-@pytest.mark.parametrize("repository_class", REPOSITORY_CLASSES)
-def test_update_keeps_permission_group_check(repository_class):
-    repo = repository_class(MagicMock())
-    payload = SimpleNamespace(permission_group_id=999)
-
-    with pytest.raises(HTTPException) as exc_info:
-        repo.update(1, payload, AccessScope([1]))
 
     assert exc_info.value.status_code == 403

@@ -486,6 +486,7 @@ class ExtAPI(Base):
         "uba": "ingest_external_api_uba",
         "zentra": "ingest_external_api_zentra",
         "sensoto": "ingest_external_api_sensoto",
+        "myatmosphere": "ingest_external_api_myatmosphere",
     }
     _schema = SCHEMA
     _table_name = "ingest_external_api"
@@ -548,7 +549,10 @@ class FileParser(Base, FromUUIDMixin):
 
     @property
     def file_parser_type(self) -> FileParserType:
-        return FileParserType(self._attrs["parser_type"])
+        # Fixed parsers resolve by implementation key; configurable parsers
+        # continue to resolve by their settings subtype.
+        parser_type = self._attrs["parser_type"]
+        return FileParserType(self.name if parser_type == "predefined" else parser_type)
 
     @property
     def name(self) -> str:
@@ -562,11 +566,11 @@ class FileParser(Base, FromUUIDMixin):
         query = f"""
                 SELECT
                     CASE
-                        WHEN p.parser_type = 'mqtt' THEN pm."name"
+                        WHEN p.parser_type = 'predefined' THEN pm."name"
                         ELSE pd."name"
                     END AS name
                 FROM {self._schema}."parser" p
-                left join {self._schema}.parser_mqtt pm on pm.parser_id = p.id
+                left join {self._schema}.parser_predefined pm on pm.parser_id = p.id
                 left join {self._schema}.parser_detailed pd on pd.parser_id = p.id 
                 where p.id = %s
             """
@@ -574,8 +578,8 @@ class FileParser(Base, FromUUIDMixin):
         return row["name"]
 
     def _get_params(self) -> dict:
-        if self.file_parser_type == "mqtt":
-            return self._get_mqtt_params()
+        if self._attrs["parser_type"] == "predefined":
+            return {}
         if self.file_parser_type.name == "csv":
             return self._get_csv_params()
         if self.file_parser_type.name == "json":
@@ -610,9 +614,6 @@ class FileParser(Base, FromUUIDMixin):
             return {}
         return {k: v for k, v in row.items() if k != "parser_id"}
 
-    def _get_mqtt_params(self):
-        return {}
-
     def _get_csv_ts_cols(self):
         query = f"""select "column", timestamp_format as "format" from {self._schema}.parser_csv_timestamp_column where parser_csv_id = %s"""
         return self._fetchall(self._conn, query, self.id)
@@ -638,7 +639,7 @@ class MQTT(Base):
 
     def _get_mqtt_device_type(self):
         query = f"""
-            select pm."name" from {self._schema}.parser_mqtt pm
+            select pm."name" from {self._schema}.parser_predefined pm
             join {self._schema}.ingest i on pm.parser_id = i.parser_id
             where i.id = %s
         """
@@ -713,39 +714,49 @@ class QAQCTest(Base):
         return pd.Timedelta(0)
 
     def _get_existing_stream(self, stream):
-        tmp1 = self._fetchone(
+        links = self._fetchall(
             self._conn,
             """
             SELECT
-                datasource_id as schema,
-                thing_id as thing_uuid,
-                datastream_id,
-                begin_date,
-                end_date
-            FROM public.sms_datastream_link
-              WHERE device_property_id = %s
+                l.datasource_id as schema,
+                l.thing_id as thing_uuid,
+                l.datastream_id,
+                l.begin_date,
+                l.end_date
+            FROM public.sms_datastream_link l
+            JOIN public.sms_device_mount_action m ON m.id = l.device_mount_action_id
+            WHERE l.device_property_id = %s AND m.configuration_id = %s
             """,
             stream["sta_stream_id"],
+            stream["sta_thing_id"],
         )
 
-        if tmp1 is None:
+        if not links:
             raise ValueError(
-                f"STA Datastream with id {stream['sta_stream_id']} does not exist"
+                f"STA Datastream with id {stream['sta_stream_id']} does not exist "
+                f"on STA Thing {stream['sta_thing_id']}"
             )
+        if len(links) != 1:
+            raise ValueError(
+                f"STA Datastream {stream['sta_stream_id']} on STA Thing "
+                f"{stream['sta_thing_id']} has multiple deployment links; "
+                "cannot unambiguously select data for QC"
+            )
+        deployment_link = links[0]
 
-        tmp2 = self._fetchone(
+        datastream_metadata = self._fetchone(
             self._conn,
             f"""
-            SELECT position, mutable FROM {tmp1["schema"]}.datastream where id = %s
+            SELECT position, mutable FROM {deployment_link["schema"]}.datastream where id = %s
             """,
-            tmp1["datastream_id"],
+            deployment_link["datastream_id"],
         )
-        if tmp2 is None:
+        if datastream_metadata is None:
             raise ValueError(
                 f"Failed to query STA datastream {stream['sta_stream_id']}"
             )
 
-        return tmp1 | tmp2
+        return deployment_link | datastream_metadata
 
     def _get_new_stream(self, stream):
         out = self._fetchone(
@@ -930,12 +941,12 @@ class Thing(Base, FromNameMixin, FromUUIDMixin):
     name = _prop(lambda self: self._attrs["name"])
     project_id: int = _prop(lambda self: self._attrs["permission_group_id"])
     description: str | None = _prop(lambda self: self._attrs["description"])
-    project: Project = _create(Project, f"select * from {_schema}.permission_group where id = %s", "project_id") #fmt: skip
-    s3_store: S3Store | None = _create(S3Store, f"select * from {_schema}.ingest where id = %s", "id", optional=True) # fmt: skip
-    mqtt: MQTT | None = _create(MQTT, f"select * from {_schema}.ingest_mqtt where ingest_id = %s", "id", optional=True) # fmt: skip
+    project: Project = _create(Project, f"select * from {_schema}.permission_group where id = %s", "project_id")  # fmt: skip
+    s3_store: S3Store | None = _create(S3Store, f"select * from {_schema}.ingest where id = %s", "id", optional=True)  # fmt: skip
+    mqtt: MQTT | None = _create(MQTT, f"select * from {_schema}.ingest_mqtt where ingest_id = %s", "id", optional=True)  # fmt: skip
     ext_sftp: ExtSFTP | None = _create(ExtSFTP, f"select * from {_schema}.ingest_external_sftp where ingest_id = %s","id", optional=True)  # fmt: skip
     ext_api: ExtAPI | None = _create(ExtAPI, f"select * from {_schema}.ingest_external_api where ingest_id = %s", "id", optional=True)  # fmt: skip
-    ext_mqtt: ExtMQTT | None = _create(ExtMQTT, f"select * from {_schema}.ingest_external_mqtt where ingest_id = %s", "id", optional=True) # fmt: skip
+    ext_mqtt: ExtMQTT | None = _create(ExtMQTT, f"select * from {_schema}.ingest_external_mqtt where ingest_id = %s", "id", optional=True)  # fmt: skip
     http: HTTP | None = _create(HTTP, f"select * from {_schema}.ingest_http where ingest_id = %s", "id", optional=True)  # fmt: skip
 
     @property

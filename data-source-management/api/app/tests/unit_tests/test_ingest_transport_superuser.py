@@ -127,7 +127,7 @@ def test_parser_lookup_passes_superuser_access_scope(
     repo = MagicMock()
     repo.create.return_value = object()
     parser_repo = MagicMock(spec=ParserDetailedRepository)
-    parser_repo.find_one.return_value = SimpleNamespace(permission_group_id=999)
+    parser_repo.find_for_ingest.return_value = SimpleNamespace(permission_group_id=999)
     monkeypatch.setattr(router_module, "publish_frontend_thing_update", MagicMock())
     _patch_generated_values(router_module, monkeypatch)
     payload = SimpleNamespace(parser_id=1, permission_group_id=999)
@@ -139,7 +139,7 @@ def test_parser_lookup_passes_superuser_access_scope(
         parser_repo=parser_repo,
     )
 
-    access_scope = parser_repo.find_one.call_args.kwargs["access_scope"]
+    access_scope = parser_repo.find_for_ingest.call_args.kwargs["access_scope"]
     assert access_scope.is_superuser is True
 
 
@@ -196,10 +196,10 @@ def test_create_accepts_superuser_permission_group(repository_class):
 
 
 @pytest.mark.parametrize("repository_class", REPOSITORY_CLASSES)
-def test_update_accepts_superuser_permission_group(repository_class):
+def test_update_passes_superuser_scope_to_find_one(repository_class):
     repo = repository_class(MagicMock())
     repo.find_one = MagicMock(side_effect=StopAfterAuthorization)
-    payload = SimpleNamespace(permission_group_id=999)
+    payload = SimpleNamespace()
     access_scope = AccessScope([], is_superuser=True)
 
     with pytest.raises(StopAfterAuthorization):
@@ -215,17 +215,6 @@ def test_create_keeps_permission_group_check(repository_class):
 
     with pytest.raises(HTTPException) as exc_info:
         repo.create(payload, {}, AccessScope([1]))
-
-    assert exc_info.value.status_code == 403
-
-
-@pytest.mark.parametrize("repository_class", REPOSITORY_CLASSES)
-def test_update_keeps_permission_group_check(repository_class):
-    repo = repository_class(MagicMock())
-    payload = SimpleNamespace(permission_group_id=999)
-
-    with pytest.raises(HTTPException) as exc_info:
-        repo.update(1, payload, AccessScope([1]))
 
     assert exc_info.value.status_code == 403
 

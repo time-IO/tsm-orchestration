@@ -25,16 +25,19 @@ from routers import (
     ingest_external_api_bosch,
     ingest_external_api_sensoto,
     ingest_external_api_zentra,
+    ingest_external_api_myatmosphere,
     quality_control_setting,
     neutron_monitor_station,
     health,
     version,
     parser_mqtt,
+    parser_predefined,
     user,
     sta_proxy,
     trigger_quality_control,
     trigger_ext_api,
     trigger_ext_sftp,
+    trigger_reparse,
     parser_timezone,
     parser_encoding,
     ingest,
@@ -83,6 +86,7 @@ app.include_router(ingest_external_api_tsystems.router)
 app.include_router(ingest_external_api_uba.router)
 app.include_router(ingest_external_api_sensoto.router)
 app.include_router(ingest_external_api_zentra.router)
+app.include_router(ingest_external_api_myatmosphere.router)
 app.include_router(ingest_external_sftp.router)
 app.include_router(ingest_external_mqtt.router)
 app.include_router(ingest_mqtt.router)
@@ -93,6 +97,7 @@ app.include_router(ingest_sftp_storage.router)
 app.include_router(ingest_external_sftp_storage.router)
 app.include_router(ingest_http_storage.router)
 app.include_router(parser_mqtt.router)
+app.include_router(parser_predefined.router)
 app.include_router(neutron_monitor_station.router)
 app.include_router(permission_group.router)
 app.include_router(quality_control_setting.router)
@@ -103,6 +108,7 @@ app.include_router(sta_proxy.router)
 app.include_router(trigger_quality_control.router)
 app.include_router(trigger_ext_api.router)
 app.include_router(trigger_ext_sftp.router)
+app.include_router(trigger_reparse.router)
 app.include_router(parser_timezone.router)
 app.include_router(parser_encoding.router)
 app.include_router(parser_detailed.router)
