@@ -24,6 +24,8 @@ logger = logging.getLogger("cron-scheduler")
 DEFAULT_CRON_DIR = "/tmp/cron/rendered"
 # TODO(cron-legacy): remove after the initial import
 DEFAULT_LEGACY_CRONTAB = "/tmp/cron/crontab.txt"
+# until the first DB read: the dsm-api migration may still be creating the tables
+RETRY_SECONDS = 5
 
 
 def render_from_db(dsn: str, on_skip=None) -> str:
@@ -48,6 +50,7 @@ class Scheduler:
         self.poll = poll
         self.proc: subprocess.Popen | None = None
         self.last_hash: str | None = None
+        self.synced = False
         self._last_skips: frozenset[str] = frozenset()
 
     # TODO(cron-legacy): remove after the initial import
@@ -112,7 +115,11 @@ class Scheduler:
         except psycopg.Error as e:
             logger.warning(f"cannot read schedules, keeping the current crontab: {e}")
             return False
+        self.synced = True
         return self.install(text)
+
+    def wait_seconds(self) -> int:
+        return self.poll if self.synced else RETRY_SECONDS
 
     def start(self) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -140,7 +147,7 @@ class Scheduler:
         signal.signal(signal.SIGTERM, on_term)
         signal.signal(signal.SIGINT, on_term)
         self.start()
-        while not stop.wait(self.poll):
+        while not stop.wait(self.wait_seconds()):
             if self.proc.poll() is not None:
                 return self.proc.returncode
             try:

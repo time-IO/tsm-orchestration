@@ -181,6 +181,18 @@ def test_db_error_keeps_file(scheduler, fake_db):
     assert scheduler.path.read_text() == "old\n" and not scheduler.run_calls
 
 
+def test_retries_fast_until_first_db_read(scheduler, fake_db):
+    fake_db.down = psycopg.OperationalError("down")
+    scheduler.update()
+    assert scheduler.wait_seconds() == cron_scheduler.RETRY_SECONDS
+    fake_db.down = None
+    scheduler.update()
+    assert scheduler.wait_seconds() == 60
+    fake_db.down = psycopg.OperationalError("down")
+    scheduler.update()
+    assert scheduler.wait_seconds() == 60
+
+
 def test_invalid_rows_warned_once(scheduler, fake_db, caplog):
     fake_db.schedules = [schedule(expression="bad")]
     scheduler.update()
