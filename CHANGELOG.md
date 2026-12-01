@@ -12,6 +12,9 @@ When adding a changelog entry, ensure the following:
 
 ## [Unreleased]
 
+### Changed
+- The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
+
 ## [2026-11-27]
 
 ### Added
