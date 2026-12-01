@@ -45,7 +45,7 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
-@media (min-width: 1440px) {
+@media (min-width: $breakpoint-lg-min) {
   .ingest-option-cluster {
     display: grid;
     grid-template-rows: subgrid;

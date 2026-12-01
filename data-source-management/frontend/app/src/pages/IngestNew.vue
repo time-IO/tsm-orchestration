@@ -193,9 +193,7 @@ function showDocs(variant: IngestVariant) {
   gap: 24px;
 }
 
-// Large screens (Quasar lg, 1440px): three clusters side by side. Each cluster
-// shares the grid rows via subgrid (see IngestOptionCluster), so the headers align.
-@media (min-width: 1440px) {
+@media (min-width: $breakpoint-lg-min) {
   .clusters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 0;
