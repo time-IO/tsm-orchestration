@@ -20,7 +20,8 @@ from timeio.common import get_envvar, setup_logging
 
 logger = logging.getLogger("cron-scheduler")
 
-DEFAULT_CRON_DIR = "/tmp/crontab"
+# on the crontab volume: the last DB state survives restarts while the DB is down
+DEFAULT_CRON_DIR = "/tmp/cron/rendered"
 # TODO(cron-legacy): remove after the initial import
 DEFAULT_LEGACY_CRONTAB = "/tmp/cron/crontab.txt"
 

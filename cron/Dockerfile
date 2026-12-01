@@ -35,8 +35,8 @@ RUN /opt/venv/bin/pip install --no-cache-dir -r /scripts/requirements.txt
 ENV PATH="/opt/venv/bin:$PATH"
 
 RUN useradd --uid ${UID} -m -d /home/${USER} -s /bin/bash ${USER} \
-    && mkdir -p /tmp/crontab \
-    && chown ${UID}:${UID} /tmp/crontab
+    && mkdir -p /tmp/cron/rendered \
+    && chown -R ${UID}:${UID} /tmp/cron
 
 ENV PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
 ENV STDOUT=/proc/1/fd/1
