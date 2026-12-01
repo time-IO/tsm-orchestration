@@ -66,7 +66,7 @@ def build_schedule_info(
     )
 
 
-def sync_ingest_schedule(
+def upsert_ingest_schedule(
     ingest: Ingest, config: IngestExternalApi | IngestExternalSftp
 ) -> IngestSchedule:
     """Create/adapt the ingest's schedule; recompute only on interval change, keep jitter."""

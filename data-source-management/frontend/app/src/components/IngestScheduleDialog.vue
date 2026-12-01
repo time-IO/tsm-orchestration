@@ -7,7 +7,7 @@
   >
     <q-card class="q-pa-sm column no-wrap" style="width: 60vw; max-width: 80vw; max-height: 80vh">
       <q-card-section class="row items-center q-pb-none">
-        <div class="text-h6">Sync Schedule</div>
+        <div class="text-h6">Scheduled Runs</div>
         <q-space />
         <q-btn v-close-popup dense flat round icon="close" />
       </q-card-section>
@@ -32,7 +32,7 @@
 
       <q-card-section v-else-if="info" class="scroll q-gutter-y-md">
         <div>
-          <div class="text-subtitle2 q-mb-sm">Regular sync</div>
+          <div class="text-subtitle2 q-mb-sm">Automatic sync</div>
           <schedule-entry
             v-if="info.schedule"
             :entry="info.schedule"
@@ -44,7 +44,7 @@
         </div>
 
         <div v-if="info.jobs.length">
-          <div class="text-subtitle2 q-mb-sm">Additional scheduled jobs</div>
+          <div class="text-subtitle2 q-mb-sm">Additional scheduled runs</div>
           <schedule-entry
             v-for="job in info.jobs"
             :key="job.id"

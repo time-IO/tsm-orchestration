@@ -125,10 +125,10 @@
           <q-card-section class="col row items-center no-wrap q-pa-md">
             <q-avatar rounded size="2.5rem" color="teal" text-color="white" icon="schedule" />
             <div class="q-ml-md">
-              <div class="text-subtitle2 text-weight-medium">Sync Schedule</div>
+              <div class="text-subtitle2 text-weight-medium">Scheduled Runs</div>
               <div class="text-caption text-grey-7">
-                See when this ingest is synchronised automatically and any additional scheduled
-                jobs.
+                See when this ingest syncs automatically and when its next runs start, including any
+                additional scheduled resyncs.
               </div>
             </div>
           </q-card-section>
