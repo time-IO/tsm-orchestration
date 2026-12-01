@@ -14,7 +14,6 @@
         :cluster="cluster"
         :variants="externalApis"
         @help="helpOption = $event"
-        @create="createIngest"
         @docs="showDocs"
       />
     </div>
@@ -29,7 +28,6 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import IngestOptionCluster from '@/components/IngestOptionCluster.vue';
 import IngestOptionHelpDialog from '@/components/IngestOptionHelpDialog.vue';
 import type { IngestVariant, IngestCluster, IngestOption } from '@/components/ingestOptions';
@@ -177,18 +175,11 @@ const externalApis: IngestVariant[] = [
   { name: 'zentra', label: 'Zentra', path: '/ingest/new/external-api/zentra' },
 ];
 
-const router = useRouter();
-
 const helpOption = ref<IngestOption | null>(null);
 /** The cluster of the ingest whose help is open; its icon heads the dialog. */
 const helpCluster = computed(() =>
   clusters.find((cluster) => cluster.items.some((item) => item.name === helpOption.value?.name)),
 );
-
-function createIngest(option: IngestOption, variant: IngestVariant | null) {
-  const path = option.variantSelect ? variant?.path : option.path;
-  if (path) void router.push(path);
-}
 
 function showDocs(variant: IngestVariant) {
   if (variant.docsUrl) window.open(variant.docsUrl, '_blank');

@@ -35,7 +35,7 @@
             :key="variant.name"
             v-close-popup
             clickable
-            @click="emit('create', option, variant)"
+            :to="variant.path"
           >
             <q-item-section>{{ variant.label }}</q-item-section>
             <q-item-section v-if="variant.docsUrl" side>
@@ -47,7 +47,7 @@
                 icon="help_outline"
                 class="text-grey"
                 :aria-label="`${variant.label} API documentation`"
-                @click.stop="emit('docs', variant)"
+                @click.stop.prevent="emit('docs', variant)"
               >
                 <q-tooltip>View API documentation</q-tooltip>
               </q-btn>
@@ -62,7 +62,7 @@
         icon="add"
         :label="`Create ${option.label} ingest`"
         no-caps
-        @click="emit('create', option, null)"
+        :to="option.path"
       />
     </q-card-actions>
   </q-card>
@@ -82,8 +82,6 @@ withDefaults(
 const emit = defineEmits<{
   /** The help button was clicked. */
   help: [option: IngestOption];
-  /** The create button was clicked; `variant` is the chosen variant for ingests with a variant select. */
-  create: [option: IngestOption, variant: IngestVariant | null];
   /** The documentation button of a variant in the dropdown was clicked. */
   docs: [variant: IngestVariant];
 }>();

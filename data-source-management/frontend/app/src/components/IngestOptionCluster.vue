@@ -18,7 +18,6 @@
             :option="option"
             :variants="variants"
             @help="emit('help', $event)"
-            @create="(o, variant) => emit('create', o, variant)"
             @docs="emit('docs', $event)"
           />
         </div>
@@ -41,7 +40,6 @@ withDefaults(
 
 const emit = defineEmits<{
   help: [option: IngestOption];
-  create: [option: IngestOption, variant: IngestVariant | null];
   docs: [variant: IngestVariant];
 }>();
 </script>
