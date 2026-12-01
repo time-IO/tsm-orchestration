@@ -1,5 +1,5 @@
 from constants import IngestType
-from services.ingest_schedule import sync_ingest_schedule
+from services.ingest_schedule import upsert_ingest_schedule
 from models import IngestExternalSftp, Ingest
 from models.ingest_external_sftp import (
     IngestExternalSftpCreate,
@@ -102,7 +102,7 @@ class IngestExternalSftpRepository:
 
             self.session.add(ingest_external_sftp)
 
-            self.session.add(sync_ingest_schedule(ingest, ingest_external_sftp))
+            self.session.add(upsert_ingest_schedule(ingest, ingest_external_sftp))
             self.session.commit()
 
             return ingest_external_sftp
@@ -149,7 +149,7 @@ class IngestExternalSftpRepository:
             )
 
             self.session.add(ingest)
-            self.session.add(sync_ingest_schedule(ingest, entity))
+            self.session.add(upsert_ingest_schedule(ingest, entity))
             self.session.commit()
             self.session.refresh(ingest)
             self.session.refresh(entity)
