@@ -23,7 +23,6 @@ logger = logging.getLogger("cron-scheduler")
 DEFAULT_CRON_DIR = "/tmp/crontab"
 # TODO(cron-legacy): remove after the initial import
 DEFAULT_LEGACY_CRONTAB = "/tmp/cron/crontab.txt"
-IMPORT_ERROR_AFTER = 5
 
 
 def render_from_db(dsn: str, on_skip=None) -> str:
@@ -44,40 +43,19 @@ class Scheduler:
         self.dir = Path(crontab_dir)
         self.path = self.dir / "crontab.txt"
         self.heartbeat = self.dir / ".heartbeat"
-        # read by supercronic-health.sh
-        self.import_failed = self.dir / ".import-failed"  # TODO(cron-legacy)
         self.legacy = Path(legacy_path)  # TODO(cron-legacy): and the legacy_path arg
         self.poll = poll
         self.proc: subprocess.Popen | None = None
         self.last_hash: str | None = None
-        self.import_failures = 0  # TODO(cron-legacy)
         self._last_skips: frozenset[str] = frozenset()
 
     # TODO(cron-legacy): remove after the initial import
-    def _import(self, conn: psycopg.Connection, tables_id: str) -> bool:
-        """Back up, import and mark the legacy crontab. False keeps the legacy file."""
-        try:
-            legacy.backup_legacy(self.legacy)
-            summary = legacy.import_legacy(conn, self.legacy.read_text())
-            legacy.mark_imported(self.legacy, tables_id)
-        except Exception as e:
-            self.import_failures += 1
-            msg = (
-                f"legacy crontab import failed ({self.import_failures}x), "
-                f"keeping the legacy crontab: {e}"
-            )
-            # a blocked import needs a human, retrying won't help
-            if (
-                isinstance(e, legacy.ImportBlocked)
-                or self.import_failures >= IMPORT_ERROR_AFTER
-            ):
-                logger.error(msg)
-                self.import_failed.write_text(msg + "\n")
-            else:
-                logger.warning(msg)
-            return False
+    def _import(self, conn: psycopg.Connection, tables_id: str) -> None:
+        """Back up, import and mark the legacy crontab."""
+        legacy.backup_legacy(self.legacy)
+        summary = legacy.import_legacy(conn, self.legacy.read_text())
+        legacy.mark_imported(self.legacy, tables_id)
         logger.info(f"imported legacy crontab {self.legacy}: {summary}")
-        return True
 
     def _render(self, schedules, job_rows) -> str:
         skips: list[str] = []
@@ -89,15 +67,13 @@ class Scheduler:
         return text
 
     def compute(self) -> str:
-        """Return the crontab supercronic should run; legacy while the import is pending."""
+        """Return the crontab supercronic should run."""
         with db.connect(self.dsn) as conn:
-            # TODO(cron-legacy): remove up to the unlink after the initial import
+            # TODO(cron-legacy): remove after the initial import
             if self.legacy.is_file():
                 tables_id = db.tables_id(conn)
                 if not legacy.is_imported(self.legacy, tables_id):
-                    if not self._import(conn, tables_id):
-                        return self.legacy.read_text()
-            self.import_failed.unlink(missing_ok=True)
+                    self._import(conn, tables_id)
             if seeded := db.seed_defaults(conn):
                 logger.info(f"seeded default jobs: {', '.join(seeded)}")
             with conn.transaction():
@@ -146,13 +122,7 @@ class Scheduler:
         except Exception:
             logger.exception("initial crontab update failed")
         if not self.path.is_file():
-            # TODO(cron-legacy): keep only the else branch
-            # DB unreachable on a fresh start: the legacy file beats running nothing
-            if self.legacy.is_file():
-                logger.warning(f"starting with the legacy crontab {self.legacy}")
-                text = self.legacy.read_text()
-            else:
-                text = jobs.render_crontab([], [])
+            text = jobs.render_crontab([], [])
             self.path.write_text(text)
             self.last_hash = _digest(text)
         self.heartbeat.touch()
