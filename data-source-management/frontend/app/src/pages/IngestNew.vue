@@ -158,6 +158,12 @@ const externalApis: IngestVariant[] = [
     path: '/ingest/new/external-api/nm',
     docsUrl: 'https://www.nmdb.eu/nest/help.php#howto',
   },
+  {
+    name: 'myatmosphere',
+    label: 'Palas MyAtmosphere Device Measurements',
+    path: '/ingest/new/external-api/myatmosphere',
+    docsUrl: 'https://api.my-atmosphere.cloud/swagger/index.html',
+  },
   { name: 'sensoto', label: 'Sensoto', path: '/ingest/new/external-api/sensoto' },
   { name: 'tsystems', label: 'T-Systems', path: '/ingest/new/external-api/tsystems' },
   {
