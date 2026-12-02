@@ -9,7 +9,7 @@
       </q-card-section>
 
       <q-card-section class="q-pt-none">
-        <IngestDataFlow :type="option.flow" :source-label="sourceLabel" />
+        <IngestDataFlow :type="option.flow" />
       </q-card-section>
 
       <q-card-section class="q-pt-none">
@@ -34,7 +34,6 @@ import type { IngestOption } from '@/services/types';
 
 defineProps<{
   option: IngestOption | null;
-  sourceLabel?: string | undefined;
 }>();
 
 const emit = defineEmits<{

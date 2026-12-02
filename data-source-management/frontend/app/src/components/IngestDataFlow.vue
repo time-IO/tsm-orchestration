@@ -122,7 +122,6 @@
         class="flow-label-box"
       />
       <text :y="node.labelOffset" class="flow-node-label">
-        <title v-if="node.fullLabel !== node.label">{{ node.fullLabel }}</title>
         {{ node.label }}
       </text>
     </g>
@@ -166,12 +165,10 @@ import type { IngestFlowType } from '@/services/types';
 const props = withDefaults(
   defineProps<{
     type: IngestFlowType;
-    /** Overrides the label of the external source node, e.g. the selected API. */
-    sourceLabel?: string | undefined;
     /** Draw the area that groups time.IO's internal systems (storage, database). */
     showInternalArea?: boolean;
   }>(),
-  { sourceLabel: undefined, showInternalArea: true },
+  { showInternalArea: true },
 );
 
 type EdgeKind = 'data' | 'request' | 'subscribe';
@@ -211,8 +208,6 @@ const WIDTH = 520;
 const HEIGHT = 150;
 /** Margin around the drawing so labels and the schedule pulse stay inside. */
 const PAD = 12;
-/** Longer source labels (e.g. API names) are shortened to stay inside the drawing. */
-const MAX_LABEL = 20;
 const MARKER_KINDS: EdgeKind[] = ['data', 'request', 'subscribe'];
 
 // Shared time slots so all flows move in the same rhythm.
@@ -561,24 +556,12 @@ function nodeRadius(node: FlowNode) {
   return node.kind === 'timeio' ? 30 : 26;
 }
 
-const nodes = computed(() =>
+const displayNodes = computed(() =>
   flow.value.nodes.map((node) => ({
     ...node,
-    fullLabel: node.id === 'src' && props.sourceLabel ? props.sourceLabel : node.label,
-  })),
-);
-
-const displayNodes = computed(() =>
-  nodes.value.map((node) => ({
-    ...node,
-    label: shorten(node.fullLabel),
     labelOffset: node.kind === 'timeio' ? SERVER_BOTTOM + TIMEIO_LABEL_BOX.baseline : 28,
   })),
 );
-
-function shorten(label: string) {
-  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1).trimEnd()}…` : label;
-}
 
 /** Angle in degrees for text along a line, flipped so the text is never upside down. */
 function readableAngle(radians: number) {
