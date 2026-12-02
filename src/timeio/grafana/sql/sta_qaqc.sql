@@ -1,4 +1,4 @@
--- QC flags of one STA datastream, same output and filter as qaqc.sql
+-- QC flags of one STA datastream: same filter as qaqc.sql, but the STA resultQuality as-is
 WITH sel AS (
     SELECT sta_datastream_id AS id
     FROM sta_datastream_links
@@ -9,11 +9,7 @@ WITH sel AS (
 SELECT
     o."PHENOMENON_TIME_START" AS "time",
     1 AS "quality_flag",
-    jsonb_build_object(
-        'annotation', CAST(r.q ->> 'annotation' AS DECIMAL),
-        'measure', r.q -> 'properties' ->> 'measure',
-        'user_label', r.q -> 'properties' ->> 'userLabel'
-    ) AS "qaqc_result"
+    o."RESULT_QUALITY" AS "qaqc_result"
 FROM "OBSERVATIONS" o
 -- result_quality is either an array of quality objects (use the last) or one object
 CROSS JOIN LATERAL (
