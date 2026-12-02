@@ -23,19 +23,19 @@
         </div>
         <div class="row q-mb-md">
           <div class="col-md-auto">
-            <date-time-picker v-model="beginDate" />
+            <date-time-picker v-model="beginDate" label="Select begin date"/>
           </div>
         </div>
         <div class="row">
           <div class="col-md-auto">
-            <date-time-picker v-model="endDate" />
+            <date-time-picker v-model="endDate" label="Select end date"/>
           </div>
         </div>
       </q-card-section>
       <q-card-actions>
         <q-btn label="Cancel" @click="showDialog = false" color="grey" unelevated />
         <q-space />
-        <q-btn label="Synchronise" :disable="!!validationError" @click="triggerQC" color="primary">
+        <q-btn label="Submit" :disable="!!validationError" @click="triggerQC" color="primary">
           <q-tooltip v-if="validationError">{{ validationError }}</q-tooltip>
         </q-btn>
       </q-card-actions>

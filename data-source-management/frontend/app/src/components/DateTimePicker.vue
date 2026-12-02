@@ -2,7 +2,7 @@
   <q-input
     filled
     v-model="model"
-    label="Select begin date"
+    :label="label"
     mask="####-##-## ##:##:##"
     v-bind="$attrs"
   >
@@ -34,6 +34,10 @@
 
 <script setup lang="ts">
 const model = defineModel<string | undefined>();
+
+const { label = 'Select begin date' } = defineProps<{
+  label?: string;
+}>();
 </script>
 
 <style scoped></style>
