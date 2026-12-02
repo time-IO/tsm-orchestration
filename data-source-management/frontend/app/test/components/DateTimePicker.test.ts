@@ -1,6 +1,6 @@
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { mount } from '@vue/test-utils';
-import { QDate, QTime } from 'quasar';
+import { QBtn, QDate, QPopupProxy, QTabs, QTime } from 'quasar';
 import { describe, expect, it } from 'vitest';
 import type { Component } from 'vue';
 
@@ -20,13 +20,13 @@ const mountPicker = (props: { modelValue?: string } = {}, attrs: Record<string, 
   });
 
 describe('DateTimePicker', () => {
-  it('shows the modulValue in the input', () => {
+  it('shows the modelValue in the input', () => {
     const wrapper = mountPicker({ modelValue: DATE });
 
     expect(wrapper.find('input').element.value).toBe(DATE);
   });
 
-  it('updates the inpur when the modelValue-prop changes', async () => {
+  it('updates the input when the modelValue prop changes', async () => {
     const wrapper = mountPicker({ modelValue: DATE });
 
     await wrapper.setProps({ modelValue: '2025-12-31 23:59:59' });
@@ -42,21 +42,47 @@ describe('DateTimePicker', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([DATE]);
   });
 
-  it('passes the modelValue to the date and time pickers', () => {
+  it('initializes the date and time pickers when the popup opens', async () => {
     const wrapper = mountPicker({ modelValue: DATE });
 
+    wrapper.findComponent(QPopupProxy).vm.$emit('before-show');
+    await wrapper.vm.$nextTick();
+
     expect(wrapper.findComponent(QDate).props('modelValue')).toBe(DATE);
+
+    wrapper.findComponent(QTabs).vm.$emit('update:modelValue', 'time');
+    await wrapper.vm.$nextTick();
+
     expect(wrapper.findComponent(QTime).props('modelValue')).toBe(DATE);
   });
 
   it.for<{ name: string; component: Component }>([
     { name: 'QDate', component: QDate },
     { name: 'QTime', component: QTime },
-  ])('emits update:modelValue when $name changes', ({ component }) => {
-    const wrapper = mountPicker();
+  ])('commits a value selected with $name only after clicking OK', async ({ component }) => {
+    const wrapper = mountPicker({ modelValue: DATE });
+    const updatedDate = '2025-12-31 23:59:59';
 
-    wrapper.findComponent(component).vm.$emit('update:modelValue', DATE);
+    wrapper.findComponent(QPopupProxy).vm.$emit('before-show');
+    await wrapper.vm.$nextTick();
 
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([DATE]);
+    if (component === QTime) {
+      wrapper.findComponent(QTabs).vm.$emit('update:modelValue', 'time');
+      await wrapper.vm.$nextTick();
+    }
+
+    wrapper.findComponent(component).vm.$emit('update:modelValue', updatedDate);
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+    const okButton = wrapper
+      .findAllComponents(QBtn)
+      .find((button) => button.props('label') === 'OK');
+
+    expect(okButton).toBeDefined();
+    await okButton!.trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([updatedDate]);
   });
 });
