@@ -212,8 +212,12 @@ class GrafanaDashboard:
             "maxPerRow": 3,
             "repeat": "sta_datastream",
             "repeatDirection": "h",
+            "fieldConfig": {
+                "overrides": [self._show_qaqc_overrides()],
+            },
             "targets": [
                 self._sta_observation_query_target(thing, datasource),
+                self._sta_qaqc_query_target(thing, datasource),
             ],
             "title": "$sta_datastream",
             "type": "timeseries",
@@ -230,6 +234,17 @@ class GrafanaDashboard:
             "rawQuery": True,
             "rawSql": cls._sta_observation_sql(thing.uuid),
             "refId": "A",
+        }
+
+    @classmethod
+    def _sta_qaqc_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+        return {
+            "datasource": datasource,
+            "editorMode": "code",
+            "format": "time_series",
+            "rawQuery": True,
+            "rawSql": cls._sta_qaqc_sql(thing.uuid),
+            "refId": "B",
         }
 
     @staticmethod
@@ -352,6 +367,12 @@ class GrafanaDashboard:
     def _sta_links_info_sql(uuid: str) -> str:
         with open("timeio/grafana/sql/sta_links_info.sql", "r") as f:
             sql = f.read().format(uuid=uuid, sms_url=os.environ.get("SMS_URL", ""))
+        return sql
+
+    @staticmethod
+    def _sta_qaqc_sql(uuid: str) -> str:
+        with open("timeio/grafana/sql/sta_qaqc.sql", "r") as f:
+            sql = f.read().format(uuid=uuid)
         return sql
 
     @staticmethod
