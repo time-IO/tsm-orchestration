@@ -12,6 +12,9 @@ When adding a changelog entry, ensure the following:
 
 ## [Unreleased]
 
+### Changed
+- changed DateTimePicker; updated modal for triggering qc setting ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/837))
+
 ## [2026-11-27]
 
 ### Added
