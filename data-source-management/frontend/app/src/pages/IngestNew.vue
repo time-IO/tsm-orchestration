@@ -12,7 +12,7 @@
         v-for="cluster in clusters"
         :key="cluster.name"
         :cluster="cluster"
-        :variants="externalApis"
+        :variants="EXTERNAL_APIS"
         @help="helpOption = $event"
       />
     </div>
@@ -29,7 +29,8 @@
 import { computed, ref } from 'vue';
 import IngestOptionCluster from '@/components/IngestOptionCluster.vue';
 import IngestOptionHelpDialog from '@/components/IngestOptionHelpDialog.vue';
-import type { IngestVariant, IngestCluster, IngestOption } from '@/services/types';
+import type { IngestCluster, IngestOption } from '@/services/types';
+import { EXTERNAL_APIS } from '@/utils/external_api_utils';
 
 const clusters: IngestCluster[] = [
   {
@@ -136,48 +137,6 @@ const clusters: IngestCluster[] = [
       },
     ],
   },
-];
-
-const externalApis: IngestVariant[] = [
-  {
-    name: 'bosch',
-    label: 'Bosch IoT Insights',
-    path: '/ingest/new/external-api/bosch',
-    docsUrl: 'https://bosch-iot-insights.com/ui/pages/api/mongodb-query/latest',
-  },
-  {
-    name: 'dwd',
-    label: 'Deutscher Wetterdienst',
-    path: '/ingest/new/external-api/dwd',
-    docsUrl: 'https://brightsky.dev/docs/#/operations/getWeather',
-  },
-  {
-    name: 'nm',
-    label: 'Neutron Monitor',
-    path: '/ingest/new/external-api/nm',
-    docsUrl: 'https://www.nmdb.eu/nest/help.php#howto',
-  },
-  {
-    name: 'myatmosphere',
-    label: 'Palas MyAtmosphere Device Measurements',
-    path: '/ingest/new/external-api/myatmosphere',
-    docsUrl: 'https://api.my-atmosphere.cloud/swagger/index.html',
-  },
-  { name: 'sensoto', label: 'Sensoto', path: '/ingest/new/external-api/sensoto' },
-  { name: 'tsystems', label: 'T-Systems', path: '/ingest/new/external-api/tsystems' },
-  {
-    name: 'ttn',
-    label: 'The Things Network',
-    path: '/ingest/new/external-api/ttn',
-    docsUrl: 'https://www.thethingsindustries.com/docs/api/',
-  },
-  {
-    name: 'uba',
-    label: 'Umweltbundesamt (UBA) Air Data',
-    path: '/ingest/new/external-api/uba',
-    docsUrl: 'https://luftdaten.umweltbundesamt.de/api/air-data/v3/doc/',
-  },
-  { name: 'zentra', label: 'Zentra', path: '/ingest/new/external-api/zentra' },
 ];
 
 const helpOption = ref<IngestOption | null>(null);

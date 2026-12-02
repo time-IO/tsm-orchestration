@@ -7,15 +7,15 @@ import IngestExternalApiTypeSelect from '@/components/IngestExternalApiTypeSelec
 installQuasarPlugin();
 
 const API_TYPES = [
-  { id: 'bosch', name: 'Bosch IoT' },
+  { id: 'bosch', name: 'Bosch IoT Insights' },
   { id: 'dwd', name: 'Deutscher Wetterdienst' },
   { id: 'nm', name: 'Neutron Monitor' },
-  { id: 'ttn', name: 'The Things network' },
-  { id: 'tsystems', name: 'TSystems' },
-  { id: 'uba', name: 'Umweltbundesamt (UBA) Air Data' },
-  { id: 'sensoto', name: 'Sensoto' },
-  { id: 'zentra', name: 'Zentra' },
   { id: 'myatmosphere', name: 'Palas MyAtmosphere Device Measurements' },
+  { id: 'sensoto', name: 'Sensoto' },
+  { id: 'tsystems', name: 'T-Systems' },
+  { id: 'ttn', name: 'The Things Network' },
+  { id: 'uba', name: 'Umweltbundesamt (UBA) Air Data' },
+  { id: 'zentra', name: 'Zentra' },
 ];
 
 function mountIngestExternalApiTypeSelect(props: Record<string, unknown> = {}) {
