@@ -14,12 +14,7 @@
     <q-card-section>
       <div class="row q-col-gutter-md">
         <div v-for="option in cluster.items" :key="option.name" class="col-12 col-md-6 col-lg-12">
-          <IngestOptionCard
-            :option="option"
-            :variants="variants"
-            @help="emit('help', $event)"
-            @docs="emit('docs', $event)"
-          />
+          <IngestOptionCard :option="option" :variants="variants" @help="emit('help', $event)" />
         </div>
       </div>
     </q-card-section>
@@ -40,7 +35,6 @@ withDefaults(
 
 const emit = defineEmits<{
   help: [option: IngestOption];
-  docs: [variant: IngestVariant];
 }>();
 </script>
 

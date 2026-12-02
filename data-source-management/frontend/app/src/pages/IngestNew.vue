@@ -14,7 +14,6 @@
         :cluster="cluster"
         :variants="externalApis"
         @help="helpOption = $event"
-        @docs="showDocs"
       />
     </div>
 
@@ -186,10 +185,6 @@ const helpOption = ref<IngestOption | null>(null);
 const helpCluster = computed(() =>
   clusters.find((cluster) => cluster.items.some((item) => item.name === helpOption.value?.name)),
 );
-
-function showDocs(variant: IngestVariant) {
-  if (variant.docsUrl) window.open(variant.docsUrl, '_blank');
-}
 </script>
 
 <style scoped lang="scss">

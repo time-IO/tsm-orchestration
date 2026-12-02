@@ -46,8 +46,11 @@
               size="sm"
               icon="help_outline"
               class="text-grey"
+              type="a"
+              :href="variant.docsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
               :aria-label="`${variant.label} API documentation`"
-              @click="emit('docs', variant)"
             >
               <q-tooltip>View API documentation</q-tooltip>
             </q-btn>
@@ -81,8 +84,6 @@ withDefaults(
 const emit = defineEmits<{
   /** The help button was clicked. */
   help: [option: IngestOption];
-  /** The documentation button of a variant in the dropdown was clicked. */
-  docs: [variant: IngestVariant];
 }>();
 </script>
 
