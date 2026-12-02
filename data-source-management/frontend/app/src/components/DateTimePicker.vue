@@ -67,22 +67,9 @@
             </div>
 
             <div class="row items-center justify-end q-gutter-sm">
-              <q-btn
-                v-close-popup
-                label="Cancel"
-                color="primary"
-                flat
-                dense
-              />
+              <q-btn v-close-popup label="Cancel" color="primary" flat dense />
 
-              <q-btn
-                label="OK"
-                color="primary"
-                flat
-                dense
-                :disable="!draft"
-                @click="confirm"
-              />
+              <q-btn label="OK" color="primary" flat dense :disable="!draft" @click="confirm" />
             </div>
           </div>
         </q-popup-proxy>
@@ -109,8 +96,7 @@ const activeTab = ref<'date' | 'time'>('date');
 
 function initPicker() {
   activeTab.value = 'date';
-  draft.value = model.value ||
-    date.formatDate(new Date(), dateTimeMask);
+  draft.value = model.value || date.formatDate(new Date(), dateTimeMask);
 }
 
 function confirm() {

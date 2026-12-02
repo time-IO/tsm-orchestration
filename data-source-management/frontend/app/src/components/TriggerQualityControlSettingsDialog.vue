@@ -23,12 +23,12 @@
         </div>
         <div class="row q-mb-md">
           <div class="col-md-auto">
-            <date-time-picker v-model="beginDate" label="Select begin date"/>
+            <date-time-picker v-model="beginDate" label="Select begin date" />
           </div>
         </div>
         <div class="row">
           <div class="col-md-auto">
-            <date-time-picker v-model="endDate" label="Select end date"/>
+            <date-time-picker v-model="endDate" label="Select end date" />
           </div>
         </div>
       </q-card-section>
