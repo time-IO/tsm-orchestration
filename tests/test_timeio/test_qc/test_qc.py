@@ -630,6 +630,44 @@ def test_new_target_on_unknown_configuration_fails(function_streams):
         qc_test.get_streams()
 
 
+def test_new_alias_gets_one_thing_across_functions():
+    def stream(key, alias, stream_id, thing_uuid):
+        return {
+            "arg_name": key,
+            "alias": alias,
+            "sta_thing_id": 2,
+            "sta_stream_id": stream_id,
+            "mutable": stream_id is None,
+            "position": alias,
+            "schema": "source",
+            "datastream_id": stream_id,
+            "thing_uuid": thing_uuid,
+            "context_window": pd.Timedelta(0),
+            "begin_date": None,
+            "end_date": None,
+        }
+
+    def function(name, field_id, thing_uuid):
+        func = Mock(function="copyField", args={})
+        func.name = name
+        func.get_streams.return_value = [
+            stream("field", f"in{field_id}", field_id, thing_uuid),
+            stream("target", "result", None, thing_uuid),
+        ]
+        return func
+
+    setting = Mock()
+    setting.name = "setting"
+    setting.get_functions.return_value = [
+        function("sensor", 27, "selected-thing"),
+        function("forecast", 99, "another-thing"),
+    ]
+    funcs = get_qc_functions([setting])
+    assert [f.targets[0].thing_uuid for f in funcs] == ["selected-thing"] * 2
+    merged = merge_qc_streams([s for f in funcs for s in f.streams])
+    assert {s.alias: s.thing_uuid for s in merged}["result"] == "selected-thing"
+
+
 @pytest.mark.parametrize(
     "thing_id,thing_uuid,position,values",
     [
