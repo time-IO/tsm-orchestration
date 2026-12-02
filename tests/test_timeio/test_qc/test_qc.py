@@ -497,14 +497,14 @@ def lookup(monkeypatch):
         ATTACH DATABASE ':memory:' AS source;
         CREATE TABLE public.sms_device_mount_action (id, configuration_id);
         CREATE TABLE public.sms_datastream_link (
-            device_property_id, device_mount_action_id, datasource_id,
+            id, device_property_id, device_mount_action_id, datasource_id,
             thing_id, datastream_id, begin_date, end_date
         );
         CREATE TABLE source.datastream (id, position, mutable);
         INSERT INTO public.sms_device_mount_action VALUES (11, 1), (22, 2);
         INSERT INTO public.sms_datastream_link VALUES
-            (27, 11, 'source', 'old-thing', 101, NULL, NULL),
-            (27, 22, 'source', 'selected-thing', 202, NULL, NULL);
+            (1, 27, 11, 'source', 'old-thing', 101, NULL, NULL),
+            (2, 27, 22, 'source', 'selected-thing', 202, NULL, NULL);
         INSERT INTO source.datastream VALUES
             (101, 'old-position', 0), (202, 'selected-position', 0);
         """)
@@ -541,10 +541,93 @@ def test_stream_lookup_rejects_ambiguous_deployments(lookup):
     qc_test, conn = lookup
     conn.execute(
         "INSERT INTO public.sms_datastream_link VALUES "
-        "(27, 22, 'source', 'other-thing', 101, NULL, NULL)"
+        "(3, 27, 22, 'source', 'other-thing', 101, NULL, NULL)"
     )
     with pytest.raises(ValueError, match="multiple deployment links"):
         qc_test._get_existing_stream({"sta_stream_id": 27, "sta_thing_id": 2})
+
+
+def stream_arg(name, stream_id, thing_id, alias):
+    value = [{"@iot.id": stream_id, "Thing": {"@iot.id": thing_id}, "alias": alias}]
+    return {"name": name, "input": {"value": value}}
+
+
+@pytest.fixture
+def function_streams(lookup, monkeypatch):
+    qc_test, conn = lookup
+    args = []
+    monkeypatch.setattr(QAQCTest, "streams", property(lambda self: args))
+    monkeypatch.setattr(
+        QAQCTest, "qaqc", property(lambda self: Mock(context_window=None))
+    )
+    return qc_test, conn, args
+
+
+@pytest.fixture
+def second_thing(function_streams):
+    # e.g. a forecast thing linked to the same SMS configuration
+    _, conn, _ = function_streams
+    conn.execute(
+        "INSERT INTO public.sms_datastream_link VALUES "
+        "(4, 99, 22, 'source', 'another-thing', 303, NULL, NULL)"
+    )
+    conn.execute("INSERT INTO source.datastream VALUES (303, 'forecast', 0)")
+
+
+def test_new_target_uses_thing_of_function_field(function_streams, second_thing):
+    # 'another-thing' is linked last, so this also guards against the fallback
+    qc_test, _, args = function_streams
+    args += [
+        stream_arg("field", 99, 2, "input"),
+        stream_arg("target", None, 2, "result"),
+    ]
+    field, target = qc_test.get_streams()
+    assert field["thing_uuid"] == "another-thing"
+    assert target["thing_uuid"] == "another-thing"
+    assert target["schema"] == "source"
+    assert target["position"] == "result"
+    assert target["datastream_id"] is None
+
+
+def test_new_target_without_field_on_ambiguous_thing_uses_first_linked(
+    function_streams, second_thing, caplog
+):
+    # 'another-thing' sorts first by uuid, but 'selected-thing' was linked first
+    qc_test, _, args = function_streams
+    args += [
+        stream_arg("field", 27, 1, "input"),
+        stream_arg("target", None, 2, "result"),
+    ]
+    _, target = qc_test.get_streams()
+    assert target["thing_uuid"] == "selected-thing"
+    assert "links to multiple things" in caplog.text
+
+
+def test_new_target_with_fields_on_different_things_uses_first_linked(
+    function_streams, second_thing
+):
+    qc_test, _, args = function_streams
+    args += [
+        stream_arg("field", 99, 2, "forecast"),
+        stream_arg("field", 27, 2, "sensor"),
+        stream_arg("target", None, 2, "result"),
+    ]
+    *_, target = qc_test.get_streams()
+    assert target["thing_uuid"] == "selected-thing"
+
+
+def test_new_target_on_single_thing_configuration(function_streams):
+    qc_test, _, args = function_streams
+    args.append(stream_arg("target", None, 2, "result"))
+    (target,) = qc_test.get_streams()
+    assert target["thing_uuid"] == "selected-thing"
+
+
+def test_new_target_on_unknown_configuration_fails(function_streams):
+    qc_test, _, args = function_streams
+    args.append(stream_arg("target", None, 3, "result"))
+    with pytest.raises(ValueError, match="STA Thing with id 3 does not exist"):
+        qc_test.get_streams()
 
 
 @pytest.mark.parametrize(
