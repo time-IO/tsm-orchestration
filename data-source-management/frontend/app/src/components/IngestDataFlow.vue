@@ -162,14 +162,9 @@ import {
 import { useSyncedLoop } from '@/composables/useSyncedLoop';
 import type { IngestFlowType } from '@/services/types';
 
-const props = withDefaults(
-  defineProps<{
-    type: IngestFlowType;
-    /** Draw the area that groups time.IO's internal systems (storage, database). */
-    showInternalArea?: boolean;
-  }>(),
-  { showInternalArea: true },
-);
+const props = defineProps<{
+  type: IngestFlowType;
+}>();
 
 type EdgeKind = 'data' | 'request' | 'subscribe';
 type PacketShape = 'file' | 'message' | 'request';
@@ -545,7 +540,6 @@ const flow = computed(() => FLOWS[props.type]);
 
 /** Spans from the centre of the time.IO server to the right edge of the drawing. */
 const internalArea = computed(() => {
-  if (!props.showInternalArea) return null;
   const server = flow.value.nodes.find((node) => node.kind === 'timeio');
   if (!server) return null;
   return { x: server.x, y: -6, width: WIDTH + 6 - server.x, height: HEIGHT + 12 };
