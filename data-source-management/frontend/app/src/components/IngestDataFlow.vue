@@ -1,8 +1,8 @@
 <template>
   <svg
-    :viewBox="`${-PAD} ${-PAD} ${WIDTH + 2 * PAD} ${HEIGHT + 2 * PAD}`"
+    :viewBox="`${-DRAWING_MARGIN} ${-DRAWING_MARGIN} ${WIDTH + 2 * DRAWING_MARGIN} ${HEIGHT + 2 * DRAWING_MARGIN}`"
     class="ingest-data-flow"
-    :style="{ aspectRatio: `${WIDTH + 2 * PAD} / ${HEIGHT + 2 * PAD}` }"
+    :style="{ aspectRatio: `${WIDTH + 2 * DRAWING_MARGIN} / ${HEIGHT + 2 * DRAWING_MARGIN}` }"
     role="img"
     :aria-label="flow.description"
   >
@@ -24,7 +24,6 @@
       </marker>
     </defs>
 
-    <!-- area of time.IO's internal systems; its left edge runs through the time.IO server -->
     <rect
       v-if="internalArea"
       :x="internalArea.x"
@@ -35,7 +34,6 @@
       class="flow-internal-area"
     />
 
-    <!-- connections -->
     <g v-for="edge in edges" :key="edge.key" :class="`flow-edge flow-edge--${edge.kind}`">
       <line
         :x1="edge.x1"
@@ -47,14 +45,13 @@
       />
       <text
         :transform="`translate(${edge.labelX}, ${edge.labelY}) rotate(${edge.labelAngle})`"
-        :y="edge.labelShift"
+        :y="edge.labelDistanceFromLine"
         class="flow-edge-label"
       >
         {{ edge.label }}
       </text>
     </g>
 
-    <!-- nodes -->
     <g
       v-for="node in displayNodes"
       :key="node.id"
@@ -62,11 +59,10 @@
       :class="node.external ? 'flow-node--external' : 'flow-node--internal'"
     >
       <template v-if="node.kind === 'timeio'">
-        <!-- time.IO server: server tower with the monochrome time.IO logo -->
         <rect x="-17" y="-22" width="34" height="44" rx="4" class="flow-server-body" />
         <g transform="translate(-13, -19) scale(0.406) translate(-21.6, -24.4)" class="flow-logo">
-          <path :d="LOGO_HALF_DISC" />
-          <path :d="LOGO_MARK" />
+          <path :d="TIMEIO_LOGO_HALF_DISC_PATH" />
+          <path :d="TIMEIO_LOGO_MARK_PATH" />
         </g>
         <rect x="-12" y="3" width="24" height="5" rx="1.5" class="flow-server-slot" />
         <rect x="-12" y="11" width="24" height="5" rx="1.5" class="flow-server-slot" />
@@ -75,25 +71,24 @@
           cy="5.5"
           r="1.3"
           class="flow-server-led"
-          :class="{ 'flow-server-led--on': ledActive }"
+          :class="{ 'flow-server-led--on': serverLedsOn }"
         />
         <circle
           cx="8"
           cy="13.5"
           r="1.3"
           class="flow-server-led"
-          :class="{ 'flow-server-led--on': ledActive }"
+          :class="{ 'flow-server-led--on': serverLedsOn }"
         />
 
-        <!-- schedule -->
         <g v-if="flow.schedule" transform="translate(19, -21)" class="flow-schedule">
           <title>Runs on a schedule</title>
           <circle
-            v-if="!reducedMotion && schedulePulse < 1"
+            v-if="!reducedMotion && schedulePulseProgress < 1"
             r="8"
             class="flow-schedule-pulse"
-            :transform="`scale(${1 + schedulePulse})`"
-            :opacity="1 - schedulePulse"
+            :transform="`scale(${1 + schedulePulseProgress})`"
+            :opacity="1 - schedulePulseProgress"
           />
           <circle r="8" class="flow-schedule-face" />
           <line x1="0" y1="0" x2="0" y2="-3.5" class="flow-schedule-hand" />
@@ -111,22 +106,20 @@
         <path :d="node.icon" class="flow-icon" />
       </g>
 
-      <!-- clear area behind the time.IO label, flush with the bottom of the server -->
       <rect
         v-if="node.kind === 'timeio'"
-        :x="-TIMEIO_LABEL_BOX.width / 2"
-        :y="SERVER_BOTTOM"
-        :width="TIMEIO_LABEL_BOX.width"
-        :height="TIMEIO_LABEL_BOX.height"
+        :x="-TIMEIO_LABEL_BACKGROUND.width / 2"
+        :y="SERVER_BODY_BOTTOM_Y"
+        :width="TIMEIO_LABEL_BACKGROUND.width"
+        :height="TIMEIO_LABEL_BACKGROUND.height"
         rx="3"
-        class="flow-label-box"
+        class="flow-timeio-label-background"
       />
       <text :y="node.labelOffset" class="flow-node-label">
         {{ node.label }}
       </text>
     </g>
 
-    <!-- moving packets -->
     <template v-if="!reducedMotion">
       <g
         v-for="packet in packets"
@@ -184,11 +177,9 @@ interface FlowEdge {
   to: string;
   kind: EdgeKind;
   label: string;
-  /** Moving packet and its time window as fractions of the shared loop. */
   packet?: PacketShape;
-  window?: [number, number];
-  /** Vertical shift, used to draw two parallel connections. */
-  offset?: number;
+  packetTimeSlot?: [number, number];
+  parallelOffsetY?: number;
   labelBelow?: boolean;
 }
 
@@ -201,27 +192,23 @@ interface Flow {
 
 const WIDTH = 520;
 const HEIGHT = 150;
-/** Margin around the drawing so labels and the schedule pulse stay inside. */
-const PAD = 12;
+const DRAWING_MARGIN = 12;
 const MARKER_KINDS: EdgeKind[] = ['data', 'request', 'subscribe'];
 
-// Shared time slots so all flows move in the same rhythm.
-const SLOT_1: [number, number] = [0.03, 0.22];
-const SLOT_2: [number, number] = [0.28, 0.47];
-const SLOT_3: [number, number] = [0.53, 0.72];
-const SLOT_4: [number, number] = [0.78, 0.97];
+const TIME_SLOT_1: [number, number] = [0.03, 0.22];
+const TIME_SLOT_2: [number, number] = [0.28, 0.47];
+const TIME_SLOT_3: [number, number] = [0.53, 0.72];
+const TIME_SLOT_4: [number, number] = [0.78, 0.97];
 
-// Monochrome time.IO logo mark (from public/logos/timeio.svg, without lettering).
-const LOGO_HALF_DISC = 'M38.35,60.56c-9.26,0-16.76-7.5-16.76-16.76s7.5-16.76,16.76-16.76v33.52Z';
-const LOGO_MARK =
+const TIMEIO_LOGO_HALF_DISC_PATH =
+  'M38.35,60.56c-9.26,0-16.76-7.5-16.76-16.76s7.5-16.76,16.76-16.76v33.52Z';
+const TIMEIO_LOGO_MARK_PATH =
   'M79.74,36.06c-2.56,0-4.72,1.7-5.42,4.03h-14.34c-.79-8.75-8.16-15.63-17.12-15.63-9.48,0-17.19,7.71-17.19,17.36,0,3.85,1.25,7.5,3.61,10.54,3.28,4.23,8.23,6.65,13.58,6.65,9.01,0,16.42-6.97,17.13-15.8h14.29c.66,2.4,2.85,4.17,5.45,4.17,3.12,0,5.66-2.54,5.66-5.66s-2.54-5.66-5.66-5.66Z' +
   'M56.86,43.38c-.78,7.03-6.75,12.52-13.99,12.52-4.38,0-8.43-1.99-11.12-5.45-1.93-2.49-2.95-5.47-2.95-8.8,0-7.76,6.31-14.08,14.08-14.08,7.29,0,13.31,5.58,14.01,12.69h-14.01v3.11h13.99Z' +
   'M79.74,44.27c-1.4,0-2.55-1.14-2.55-2.55s1.14-2.54,2.55-2.54,2.55,1.14,2.55,2.54-1.14,2.55-2.55,2.55Z';
 
-/** Bottom edge of the time.IO server body, relative to its centre. */
-const SERVER_BOTTOM = 22;
-/** Clear box behind the time.IO label; `baseline` is measured from its top edge. */
-const TIMEIO_LABEL_BOX = { width: 52, height: 18, baseline: 13 };
+const SERVER_BODY_BOTTOM_Y = 22;
+const TIMEIO_LABEL_BACKGROUND = { width: 52, height: 18, textBaselineFromTop: 13 };
 
 const ROW = 72;
 const STACK_TOP = 30;
@@ -274,7 +261,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'upload file',
         packet: 'file',
-        window: SLOT_1,
+        packetTimeSlot: TIME_SLOT_1,
       },
       {
         from: 'timeio',
@@ -282,7 +269,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'keep files',
         packet: 'file',
-        window: SLOT_2,
+        packetTimeSlot: TIME_SLOT_2,
       },
       {
         from: 'timeio',
@@ -290,7 +277,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_3,
+        packetTimeSlot: TIME_SLOT_3,
         labelBelow: true,
       },
     ],
@@ -320,8 +307,8 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'request',
         label: 'check',
         packet: 'request',
-        window: SLOT_1,
-        offset: -8,
+        packetTimeSlot: TIME_SLOT_1,
+        parallelOffsetY: -8,
       },
       {
         from: 'src',
@@ -329,8 +316,8 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'new files',
         packet: 'file',
-        window: SLOT_2,
-        offset: 8,
+        packetTimeSlot: TIME_SLOT_2,
+        parallelOffsetY: 8,
         labelBelow: true,
       },
       {
@@ -339,7 +326,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'keep files',
         packet: 'file',
-        window: SLOT_3,
+        packetTimeSlot: TIME_SLOT_3,
       },
       {
         from: 'timeio',
@@ -347,7 +334,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_4,
+        packetTimeSlot: TIME_SLOT_4,
         labelBelow: true,
       },
     ],
@@ -375,7 +362,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'send message',
         packet: 'message',
-        window: SLOT_1,
+        packetTimeSlot: TIME_SLOT_1,
       },
       {
         from: 'timeio',
@@ -383,7 +370,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_2,
+        packetTimeSlot: TIME_SLOT_2,
       },
     ],
   },
@@ -419,7 +406,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'send message',
         packet: 'message',
-        window: SLOT_1,
+        packetTimeSlot: TIME_SLOT_1,
       },
       {
         from: 'broker',
@@ -427,7 +414,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'publish',
         packet: 'message',
-        window: SLOT_2,
+        packetTimeSlot: TIME_SLOT_2,
       },
       {
         from: 'timeio',
@@ -435,7 +422,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_3,
+        packetTimeSlot: TIME_SLOT_3,
       },
     ],
   },
@@ -463,7 +450,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'send data',
         packet: 'file',
-        window: SLOT_1,
+        packetTimeSlot: TIME_SLOT_1,
       },
       {
         from: 'timeio',
@@ -471,7 +458,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'keep files',
         packet: 'file',
-        window: SLOT_2,
+        packetTimeSlot: TIME_SLOT_2,
       },
       {
         from: 'timeio',
@@ -479,7 +466,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_3,
+        packetTimeSlot: TIME_SLOT_3,
         labelBelow: true,
       },
     ],
@@ -508,8 +495,8 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'request',
         label: 'request',
         packet: 'request',
-        window: SLOT_1,
-        offset: -8,
+        packetTimeSlot: TIME_SLOT_1,
+        parallelOffsetY: -8,
       },
       {
         from: 'src',
@@ -517,8 +504,8 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'data',
         packet: 'message',
-        window: SLOT_2,
-        offset: 8,
+        packetTimeSlot: TIME_SLOT_2,
+        parallelOffsetY: 8,
         labelBelow: true,
       },
       {
@@ -527,7 +514,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         kind: 'data',
         label: 'import',
         packet: 'message',
-        window: SLOT_3,
+        packetTimeSlot: TIME_SLOT_3,
       },
     ],
   },
@@ -538,27 +525,27 @@ const { phase, reducedMotion } = useSyncedLoop();
 
 const flow = computed(() => FLOWS[props.type]);
 
-/** Spans from the centre of the time.IO server to the right edge of the drawing. */
 const internalArea = computed(() => {
   const server = flow.value.nodes.find((node) => node.kind === 'timeio');
   if (!server) return null;
   return { x: server.x, y: -6, width: WIDTH + 6 - server.x, height: HEIGHT + 12 };
 });
 
-/** Distance between a node centre and the start/end of a connection. */
-function nodeRadius(node: FlowNode) {
+function edgeDistanceFromNodeCenter(node: FlowNode) {
   return node.kind === 'timeio' ? 30 : 26;
 }
 
 const displayNodes = computed(() =>
   flow.value.nodes.map((node) => ({
     ...node,
-    labelOffset: node.kind === 'timeio' ? SERVER_BOTTOM + TIMEIO_LABEL_BOX.baseline : 28,
+    labelOffset:
+      node.kind === 'timeio'
+        ? SERVER_BODY_BOTTOM_Y + TIMEIO_LABEL_BACKGROUND.textBaselineFromTop
+        : 28,
   })),
 );
 
-/** Angle in degrees for text along a line, flipped so the text is never upside down. */
-function readableAngle(radians: number) {
+function uprightTextAngle(radians: number) {
   const degrees = (radians * 180) / Math.PI;
   if (degrees > 90) return degrees - 180;
   if (degrees < -90) return degrees + 180;
@@ -569,10 +556,9 @@ function easeInOut(t: number) {
   return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 }
 
-/** Progress of an edge's packet in [0, 1], or null outside its time window. */
-function progress(edge: FlowEdge): number | null {
-  if (!edge.window || reducedMotion.value) return null;
-  const [start, end] = edge.window;
+function packetProgress(edge: FlowEdge): number | null {
+  if (!edge.packetTimeSlot || reducedMotion.value) return null;
+  const [start, end] = edge.packetTimeSlot;
   if (phase.value < start || phase.value > end) return null;
   return (phase.value - start) / (end - start);
 }
@@ -586,11 +572,11 @@ const geometry = computed(() =>
     const length = Math.hypot(dx, dy);
     const ux = dx / length;
     const uy = dy / length;
-    const offset = edge.offset ?? 0;
-    const x1 = from.x + ux * nodeRadius(from);
-    const y1 = from.y + uy * nodeRadius(from) + offset;
-    const x2 = to.x - ux * nodeRadius(to);
-    const y2 = to.y - uy * nodeRadius(to) + offset;
+    const offset = edge.parallelOffsetY ?? 0;
+    const x1 = from.x + ux * edgeDistanceFromNodeCenter(from);
+    const y1 = from.y + uy * edgeDistanceFromNodeCenter(from) + offset;
+    const x2 = to.x - ux * edgeDistanceFromNodeCenter(to);
+    const y2 = to.y - uy * edgeDistanceFromNodeCenter(to) + offset;
     return {
       edge,
       key: `${edge.from}-${edge.to}-${index}`,
@@ -600,9 +586,8 @@ const geometry = computed(() =>
       y2,
       labelX: (x1 + x2) / 2,
       labelY: (y1 + y2) / 2,
-      labelAngle: readableAngle(Math.atan2(y2 - y1, x2 - x1)),
-      /** Distance from the line, perpendicular to it (text sits above or below). */
-      labelShift: edge.labelBelow ? 11 : -5,
+      labelAngle: uprightTextAngle(Math.atan2(y2 - y1, x2 - x1)),
+      labelDistanceFromLine: edge.labelBelow ? 11 : -5,
     };
   }),
 );
@@ -619,14 +604,14 @@ const edges = computed(() =>
     labelX: g.labelX,
     labelY: g.labelY,
     labelAngle: g.labelAngle,
-    labelShift: g.labelShift,
-    active: g.edge.kind === 'subscribe' || progress(g.edge) !== null,
+    labelDistanceFromLine: g.labelDistanceFromLine,
+    active: g.edge.kind === 'subscribe' || packetProgress(g.edge) !== null,
   })),
 );
 
 const packets = computed(() =>
   geometry.value.flatMap((g) => {
-    const t = progress(g.edge);
+    const t = packetProgress(g.edge);
     if (t === null || !g.edge.packet) return [];
     const eased = easeInOut(t);
     return [
@@ -642,22 +627,19 @@ const packets = computed(() =>
   }),
 );
 
-/** The server LEDs light up while data arrives at or leaves time.IO. */
-const ledActive = computed(() =>
+const serverLedsOn = computed(() =>
   flow.value.edges.some(
     (edge) =>
       edge.kind === 'data' &&
       (edge.from === 'timeio' || edge.to === 'timeio') &&
-      progress(edge) !== null,
+      packetProgress(edge) !== null,
   ),
 );
 
-/** Expanding ring when the schedule fires at the start of each loop. */
-const schedulePulse = computed(() => Math.min(1, phase.value / 0.12));
+const schedulePulseProgress = computed(() => Math.min(1, phase.value / 0.12));
 </script>
 
 <style scoped lang="scss">
-// Palette: blue (time.IO, data), black/white (text, external parts, requests), white.
 .ingest-data-flow {
   --flow-bg: #fff;
   --flow-fg: #000;
@@ -732,8 +714,7 @@ const schedulePulse = computed(() => Math.min(1, phase.value / 0.12));
   font-weight: 500;
 }
 
-// Clear box behind the time.IO label where the internal area's border crosses it.
-.flow-label-box {
+.flow-timeio-label-background {
   fill: var(--flow-bg);
 }
 
