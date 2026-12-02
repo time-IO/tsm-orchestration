@@ -30,29 +30,28 @@
         no-caps
       >
         <q-list>
-          <q-item
+          <div
             v-for="variant in variants"
             :key="variant.name"
-            v-close-popup
-            clickable
-            :to="variant.path"
+            class="row items-center no-wrap q-pr-sm"
           >
-            <q-item-section>{{ variant.label }}</q-item-section>
-            <q-item-section v-if="variant.docsUrl" side>
-              <q-btn
-                round
-                flat
-                dense
-                size="sm"
-                icon="help_outline"
-                class="text-grey"
-                :aria-label="`${variant.label} API documentation`"
-                @click.stop.prevent="emit('docs', variant)"
-              >
-                <q-tooltip>View API documentation</q-tooltip>
-              </q-btn>
-            </q-item-section>
-          </q-item>
+            <q-item v-close-popup clickable :to="variant.path" class="col">
+              <q-item-section>{{ variant.label }}</q-item-section>
+            </q-item>
+            <q-btn
+              v-if="variant.docsUrl"
+              round
+              flat
+              dense
+              size="sm"
+              icon="help_outline"
+              class="text-grey"
+              :aria-label="`${variant.label} API documentation`"
+              @click="emit('docs', variant)"
+            >
+              <q-tooltip>View API documentation</q-tooltip>
+            </q-btn>
+          </div>
         </q-list>
       </q-btn-dropdown>
       <q-btn
