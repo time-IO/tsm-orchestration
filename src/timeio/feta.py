@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import atexit
 import warnings
+from collections import defaultdict
 from typing import Any, TypedDict
 
 try:
@@ -758,26 +759,37 @@ class QAQCTest(Base):
 
         return deployment_link | datastream_metadata
 
-    def _get_new_stream(self, stream):
-        out = self._fetchone(
+    def _get_new_stream(self, stream, known_things: list[dict]):
+        # STA Things (SMS configurations) can be linked to several time.IO things
+        things = self._fetchall(
             self._conn,
             """
-            SELECT DISTINCT
+            SELECT
                 l.datasource_id as schema,
-                thing_id as thing_uuid
-            FROM
-              sms_device_mount_action m
-              JOIN sms_configuration c on c.id = m.configuration_id
-              JOIN sms_datastream_link l on l.device_mount_action_id = m.id
-            WHERE configuration_id = %s
+                l.thing_id as thing_uuid
+            FROM public.sms_datastream_link l
+            JOIN public.sms_device_mount_action m ON m.id = l.device_mount_action_id
+            WHERE m.configuration_id = %s
+            GROUP BY l.datasource_id, l.thing_id
+            ORDER BY min(l.id)
             """,
             stream["sta_thing_id"],
         )
-        if out is None:
+        if not things:
             raise ValueError(
                 f"STA Thing with id {stream['sta_thing_id']} does not exist"
             )
-        return out | {
+        if known_things:
+            things = [t for t in things if t in known_things]
+        if len(things) > 1:
+            # first linked thing until targets can select their thing explicitly
+            uuids = ", ".join(str(t["thing_uuid"]) for t in things)
+            logger.warning(
+                f"New datastream '{stream['alias']}' is ambiguous: STA Thing "
+                f"{stream['sta_thing_id']} links to multiple things ({uuids}); "
+                f"using {things[0]['thing_uuid']}"
+            )
+        return things[0] | {
             "position": stream["alias"],
             "mutable": True,
             "begin_date": None,
@@ -786,27 +798,39 @@ class QAQCTest(Base):
         }
 
     def get_streams(self) -> list[QcStreamT]:
-        out = []
+        streams = []
         for stream_info in self.streams:
-            stream = {}
             for i in stream_info["input"]["value"]:
-                stream["sta_stream_id"] = i["@iot.id"]
-                stream["sta_thing_id"] = i["Thing"]["@iot.id"]
-                stream["alias"] = i["alias"]
-                stream["arg_name"] = stream_info["name"]
-                if stream["sta_stream_id"] is None:
-                    meta = self._get_new_stream(stream)
-                else:
+                stream = {
+                    "sta_stream_id": i["@iot.id"],
+                    "sta_thing_id": i["Thing"]["@iot.id"],
+                    "alias": i["alias"],
+                    "arg_name": stream_info["name"],
+                }
+                meta = None
+                if stream["sta_stream_id"] is not None:
                     meta = self._get_existing_stream(stream)
-                out.append(
-                    stream
-                    | meta
-                    | {
-                        "context_window": self._parse_context_window(
-                            self.qaqc.context_window
-                        )
-                    }
+                streams.append((stream, meta))
+        if not streams:
+            return []
+
+        # new datastreams go to the thing their function's existing datastreams use
+        known_things = defaultdict(list)
+        for stream, meta in streams:
+            if meta is None:
+                continue
+            thing = {"schema": meta["schema"], "thing_uuid": meta["thing_uuid"]}
+            if thing not in known_things[stream["sta_thing_id"]]:
+                known_things[stream["sta_thing_id"]].append(thing)
+
+        context_window = self._parse_context_window(self.qaqc.context_window)
+        out = []
+        for stream, meta in streams:
+            if meta is None:
+                meta = self._get_new_stream(
+                    stream, known_things[stream["sta_thing_id"]]
                 )
+            out.append(stream | meta | {"context_window": context_window})
         return out
 
 
