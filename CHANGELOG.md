@@ -12,6 +12,9 @@ When adding a changelog entry, ensure the following:
 
 ## [Unreleased]
 
+### Added
+- The MQTT client of MQTT ingests shows the message history and offers some filter options ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/833))
+
 ## [2026-11-27]
 
 ### Added
