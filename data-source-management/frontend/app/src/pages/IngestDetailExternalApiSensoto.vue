@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-lg">
-    <h5 class="q-mb-none">External Api Ingest</h5>
-    <h6 class="q-mt-none">Sensoto</h6>
+    <h5 class="q-mb-none">External API Ingest</h5>
+    <h6 class="q-mt-none">{{ externalApiLabel('sensoto') }}</h6>
     <div class="row">
       <div class="col">
         <q-btn class="q-mb-lg" icon="chevron_left" label="back" :to="backUrl" />
@@ -177,6 +177,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { externalApiLabel } from '@/utils/external_api_utils';
 import { useIngestExternalApiSensotoStore } from '@/stores/ingestExternalApiSensotoStore';
 import type { IngestExternalApiSensotoPublic } from '@/services/ingest_external_api_sensoto/types';
 import CopyBtn from '@/components/CopyBtn.vue';
