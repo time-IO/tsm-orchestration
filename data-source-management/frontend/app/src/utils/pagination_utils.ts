@@ -51,12 +51,6 @@ export const default_ingest_columns: QTableColumn[] = [
           return 'External MQTT';
         case 'http':
           return 'HTTP';
-        case 'sensoto':
-          return 'Sensoto';
-        case 'zentra':
-          return 'Zentra';
-        case 'myatmosphere':
-          return 'Palas MyAtmosphere';
         default:
           return 'Type not defined';
       }
