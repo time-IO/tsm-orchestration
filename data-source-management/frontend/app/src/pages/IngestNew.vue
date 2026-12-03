@@ -126,7 +126,6 @@ const clusters: IngestCluster[] = [
           'Your data is available from a supported online service, e.g. a weather service or the cloud of a device manufacturer. time.IO requests new data from it at a fixed interval and imports it. Select the service from the list.',
         chooseIf: [
           'your data is available from one of the supported services',
-          'you have any access credentials the service requires',
           'a delay of up to one sync interval is acceptable',
         ],
       },
