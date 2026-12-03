@@ -244,6 +244,13 @@ const statusColor = computed(
     ],
 );
 
+const liveRefreshRequirementsAreMet = computed(() => {
+  const { page, descending } = pagination.value;
+  return page === 1 && descending && !dateTo.value;
+});
+
+const isLive = computed(() => isConnected.value && liveRefreshRequirementsAreMet.value);
+
 const isUsableFilter = (value: string | undefined | null) =>
   !value || parseDateTimePickerValue(value) !== null;
 
@@ -258,7 +265,7 @@ async function loadMessages(requested: QTableRequestPropPagination) {
       page_size: requested.rowsPerPage,
       order: requested.descending ? 'desc' : 'asc',
     });
-    // ignore responses of requests that were superseded meanwhile
+    // drop request if a more recent one exists
     if (seq !== requestSeq) return;
     rows.value = data.mqtt_messages;
     pagination.value = { ...requested, rowsNumber: data.total };
@@ -285,13 +292,6 @@ watch([dateFrom, dateTo], () => {
     FILTER_DEBOUNCE_MS,
   );
 });
-
-const liveRefreshRequirementsAreMet = computed(() => {
-  const { page, descending } = pagination.value;
-  return page === 1 && descending && !dateTo.value;
-});
-
-const isLive = computed(() => isConnected.value && liveRefreshRequirementsAreMet.value);
 
 function onCellClick(colName: string, row: MqttMessage) {
   if (colName !== 'message') return;
