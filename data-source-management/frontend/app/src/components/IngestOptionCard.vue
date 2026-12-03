@@ -22,7 +22,7 @@
     <q-space />
     <q-card-actions>
       <q-btn-dropdown
-        v-if="option.variantSelect"
+        v-if="option.variants"
         class="full-width"
         color="green"
         icon="add"
@@ -31,7 +31,7 @@
       >
         <q-list>
           <div
-            v-for="variant in variants"
+            v-for="variant in option.variants"
             :key="variant.name"
             class="row items-center no-wrap q-pr-sm"
           >
@@ -71,15 +71,11 @@
 </template>
 
 <script setup lang="ts">
-import type { IngestVariant, IngestOption } from '@/services/types';
+import type { IngestOption } from '@/services/types';
 
-withDefaults(
-  defineProps<{
-    option: IngestOption;
-    variants?: IngestVariant[];
-  }>(),
-  { variants: () => [] },
-);
+defineProps<{
+  option: IngestOption;
+}>();
 
 const emit = defineEmits<{
   /** The help button was clicked. */

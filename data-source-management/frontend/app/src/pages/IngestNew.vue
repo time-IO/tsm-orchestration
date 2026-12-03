@@ -12,7 +12,6 @@
         v-for="cluster in clusters"
         :key="cluster.name"
         :cluster="cluster"
-        :variants="EXTERNAL_APIS"
         @help="helpOption = $event"
       />
     </div>
@@ -122,7 +121,7 @@ const clusters: IngestCluster[] = [
         label: 'External API',
         description: 'time.IO requests a registered API on a schedule.',
         flow: 'ext_api',
-        variantSelect: true,
+        variants: EXTERNAL_APIS,
         helpText:
           'Your data is available from a supported online service, e.g. a weather service or the cloud of a device manufacturer. time.IO requests new data from it at a fixed interval and imports it. Select the service from the list.',
         chooseIf: [

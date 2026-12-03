@@ -107,7 +107,7 @@ export interface IngestOption {
   description: string;
   flow: IngestFlowType;
   path?: string;
-  variantSelect?: boolean;
+  variants?: IngestVariant[];
   helpText: string;
   chooseIf: string[];
 }
