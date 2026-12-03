@@ -141,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import {
   mdiAccessPoint,
   mdiApi,
@@ -152,7 +152,7 @@ import {
   mdiLaptop,
   mdiServerNetwork,
 } from '@quasar/extras/mdi-v7';
-import { useSyncedLoop } from '@/composables/useSyncedLoop';
+import { prefersReducedMotion, startAnimationLoop } from '@/utils/animation_utils';
 import type { IngestFlowType } from '@/services/types';
 
 const props = defineProps<{
@@ -521,7 +521,21 @@ const FLOWS: Record<IngestFlowType, Flow> = {
 };
 
 const uid = useId();
-const { phase, reducedMotion } = useSyncedLoop();
+const LOOP_DURATION_MS = 4000;
+const phase = ref(0);
+const reducedMotion = ref(false);
+let stopLoop: (() => void) | null = null;
+
+onMounted(() => {
+  reducedMotion.value = prefersReducedMotion();
+  if (!reducedMotion.value) {
+    stopLoop = startAnimationLoop(LOOP_DURATION_MS, (value) => {
+      phase.value = value;
+    });
+  }
+});
+
+onBeforeUnmount(() => stopLoop?.());
 
 const flow = computed(() => FLOWS[props.type]);
 
