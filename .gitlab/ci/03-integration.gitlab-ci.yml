@@ -105,7 +105,7 @@ integration-test-dsm-api:
     OIDC_AUDIENCE: "test-audience"
     MINIO_SFTP_PORT: "8022"
     PROXY_URL: "http://localhost"
-    FERNET_ENCRYPTION_SECRET: "CKoB---DEFAULT-DUMMY-SECRET---0exKVH0QDLy1B="
+    FERNET_ENCRYPTION_SECRET: "CKoB---DEFAULT-DUMMY-SECRET---0exKVH0QDLy1A="
     STA_ROOT_URL: "http://localhost/sta"
     STA_VERSION: "v1.1"
     MQTT_BROKER_HOST: "mqtt-broker"

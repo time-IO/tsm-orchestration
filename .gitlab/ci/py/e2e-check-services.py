@@ -15,7 +15,7 @@ db_admin_user = "postgres"
 db_admin_password = "postgres"
 
 fernet_secret = os.environ.get(
-    "FERNET_ENCRYPTION_SECRET", "CKoB---DEFAULT-DUMMY-SECRET---0exKVH0QDLy1B="
+    "FERNET_ENCRYPTION_SECRET", "CKoB---DEFAULT-DUMMY-SECRET---0exKVH0QDLy1A="
 )
 
 
