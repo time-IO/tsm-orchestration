@@ -159,7 +159,7 @@ const props = defineProps<{
   type: IngestFlowType;
 }>();
 
-type EdgeKind = 'data' | 'request' | 'subscribe';
+type EdgeKind = 'data' | 'request';
 type PacketShape = 'file' | 'message' | 'request';
 
 interface FlowNode {
@@ -193,7 +193,7 @@ interface Flow {
 const WIDTH = 520;
 const HEIGHT = 150;
 const DRAWING_MARGIN = 12;
-const MARKER_KINDS: EdgeKind[] = ['data', 'request', 'subscribe'];
+const MARKER_KINDS: EdgeKind[] = ['data', 'request'];
 
 const TIME_SLOT_1: [number, number] = [0.03, 0.22];
 const TIME_SLOT_2: [number, number] = [0.28, 0.47];
@@ -619,7 +619,7 @@ const edges = computed(() =>
     labelY: g.labelY,
     labelAngle: g.labelAngle,
     labelDistanceFromLine: g.labelDistanceFromLine,
-    active: g.edge.kind === 'subscribe' || packetProgress(g.edge) !== null,
+    active: packetProgress(g.edge) !== null,
   })),
 );
 
@@ -754,21 +754,11 @@ const schedulePulseProgress = computed(() => Math.min(1, phase.value / 0.12));
   stroke-dasharray: 4 3;
 }
 
-.flow-edge--subscribe line {
-  stroke: var(--flow-fg);
-  stroke-dasharray: 2 3;
-}
-
-.flow-edge--subscribe line.flow-edge--active {
-  stroke-width: 1.5;
-}
-
 .flow-marker--data path {
   fill: var(--flow-blue);
 }
 
-.flow-marker--request path,
-.flow-marker--subscribe path {
+.flow-marker--request path {
   fill: var(--flow-fg);
 }
 
