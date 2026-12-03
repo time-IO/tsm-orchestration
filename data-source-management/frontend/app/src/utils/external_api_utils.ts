@@ -18,7 +18,7 @@ const EXTERNAL_API_DEFINITIONS: Omit<IngestVariant, 'path'>[] = [
   },
   {
     name: 'myatmosphere',
-    label: 'Palas MyAtmosphere Device Measurements',
+    label: 'Palas MyAtmosphere',
     docsUrl: 'https://api.my-atmosphere.cloud/swagger/index.html',
   },
   { name: 'sensoto', label: 'Sensoto' },

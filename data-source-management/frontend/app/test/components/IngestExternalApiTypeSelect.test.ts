@@ -10,7 +10,7 @@ const API_TYPES = [
   { id: 'bosch', name: 'Bosch IoT Insights' },
   { id: 'dwd', name: 'Deutscher Wetterdienst' },
   { id: 'nm', name: 'Neutron Monitor' },
-  { id: 'myatmosphere', name: 'Palas MyAtmosphere Device Measurements' },
+  { id: 'myatmosphere', name: 'Palas MyAtmosphere' },
   { id: 'sensoto', name: 'Sensoto' },
   { id: 'tsystems', name: 'T-Systems' },
   { id: 'ttn', name: 'The Things Network' },

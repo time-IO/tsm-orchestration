@@ -56,7 +56,7 @@ export const default_ingest_columns: QTableColumn[] = [
         case 'zentra':
           return 'Zentra';
         case 'myatmosphere':
-          return 'Palas MyAtmosphere Device Measurements';
+          return 'Palas MyAtmosphere';
         default:
           return 'Type not defined';
       }
