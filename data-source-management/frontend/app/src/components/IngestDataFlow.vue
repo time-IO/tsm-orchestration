@@ -236,24 +236,38 @@ const databaseStacked: FlowNode = {
 };
 const databaseRow: FlowNode = { ...databaseStacked, y: ROW };
 
+function externalNode(id: string, icon: string, label: string, x: number): FlowNode {
+  return { id, kind: 'icon', icon, label, external: true, x, y: ROW };
+}
+
+function importEdge(packetTimeSlot: [number, number], labelBelow = false): FlowEdge {
+  return {
+    from: 'timeio',
+    to: 'db',
+    kind: 'data',
+    label: 'import',
+    packet: 'message',
+    packetTimeSlot,
+    labelBelow,
+  };
+}
+
+function keepFilesEdge(packetTimeSlot: [number, number]): FlowEdge {
+  return {
+    from: 'timeio',
+    to: 'bucket',
+    kind: 'data',
+    label: 'keep files',
+    packet: 'file',
+    packetTimeSlot,
+  };
+}
+
 const FLOWS: Record<IngestFlowType, Flow> = {
   sftp: {
     description:
       'A logger uploads files to time.IO via SFTP or S3. time.IO stores them in an object storage bucket and parses them into the database.',
-    nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiChip,
-        label: 'Data logger',
-        external: true,
-        x: 60,
-        y: ROW,
-      },
-      timeio(),
-      bucket,
-      databaseStacked,
-    ],
+    nodes: [externalNode('src', mdiChip, 'Data logger', 60), timeio(), bucket, databaseStacked],
     edges: [
       {
         from: 'src',
@@ -263,23 +277,8 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         packet: 'file',
         packetTimeSlot: TIME_SLOT_1,
       },
-      {
-        from: 'timeio',
-        to: 'bucket',
-        kind: 'data',
-        label: 'keep files',
-        packet: 'file',
-        packetTimeSlot: TIME_SLOT_2,
-      },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_3,
-        labelBelow: true,
-      },
+      keepFilesEdge(TIME_SLOT_2),
+      importEdge(TIME_SLOT_3, true),
     ],
   },
   ext_sftp: {
@@ -287,15 +286,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
       'On a schedule, time.IO fetches new files from an external FTP/SFTP server, stores them in an object storage bucket and parses them into the database.',
     schedule: true,
     nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiServerNetwork,
-        label: 'Your file server',
-        external: true,
-        x: 60,
-        y: ROW,
-      },
+      externalNode('src', mdiServerNetwork, 'Your file server', 60),
       timeio(),
       bucket,
       databaseStacked,
@@ -320,41 +311,14 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         parallelOffsetY: 8,
         labelBelow: true,
       },
-      {
-        from: 'timeio',
-        to: 'bucket',
-        kind: 'data',
-        label: 'keep files',
-        packet: 'file',
-        packetTimeSlot: TIME_SLOT_3,
-      },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_4,
-        labelBelow: true,
-      },
+      keepFilesEdge(TIME_SLOT_3),
+      importEdge(TIME_SLOT_4, true),
     ],
   },
   mqtt: {
     description:
       'A device publishes messages to the time.IO MQTT broker. Each message is parsed into the database.',
-    nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiAccessPoint,
-        label: 'Device',
-        external: true,
-        x: 60,
-        y: ROW,
-      },
-      timeio(),
-      databaseRow,
-    ],
+    nodes: [externalNode('src', mdiAccessPoint, 'Device', 60), timeio(), databaseRow],
     edges: [
       {
         from: 'src',
@@ -364,38 +328,15 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         packet: 'message',
         packetTimeSlot: TIME_SLOT_1,
       },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_2,
-      },
+      importEdge(TIME_SLOT_2),
     ],
   },
   ext_mqtt: {
     description:
       'A device publishes messages to an external MQTT broker. time.IO subscribes to the topic and parses each message into the database.',
     nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiAccessPoint,
-        label: 'Device',
-        external: true,
-        x: 50,
-        y: ROW,
-      },
-      {
-        id: 'broker',
-        kind: 'icon',
-        icon: mdiServerNetwork,
-        label: 'Your MQTT broker',
-        external: true,
-        x: 190,
-        y: ROW,
-      },
+      externalNode('src', mdiAccessPoint, 'Device', 50),
+      externalNode('broker', mdiServerNetwork, 'Your MQTT broker', 190),
       timeio(330),
       { ...databaseRow, x: 470 },
     ],
@@ -416,33 +357,13 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         packet: 'message',
         packetTimeSlot: TIME_SLOT_2,
       },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_3,
-      },
+      importEdge(TIME_SLOT_3),
     ],
   },
   http: {
     description:
       'A client posts files to a time.IO HTTP endpoint. time.IO stores them in an object storage bucket and parses them into the database.',
-    nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiLaptop,
-        label: 'Your device',
-        external: true,
-        x: 60,
-        y: ROW,
-      },
-      timeio(),
-      bucket,
-      databaseStacked,
-    ],
+    nodes: [externalNode('src', mdiLaptop, 'Your device', 60), timeio(), bucket, databaseStacked],
     edges: [
       {
         from: 'src',
@@ -452,42 +373,15 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         packet: 'file',
         packetTimeSlot: TIME_SLOT_1,
       },
-      {
-        from: 'timeio',
-        to: 'bucket',
-        kind: 'data',
-        label: 'keep files',
-        packet: 'file',
-        packetTimeSlot: TIME_SLOT_2,
-      },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_3,
-        labelBelow: true,
-      },
+      keepFilesEdge(TIME_SLOT_2),
+      importEdge(TIME_SLOT_3, true),
     ],
   },
   ext_api: {
     description:
       'On a schedule, time.IO requests new data from an external web API and stores the observations in the database.',
     schedule: true,
-    nodes: [
-      {
-        id: 'src',
-        kind: 'icon',
-        icon: mdiApi,
-        label: 'Web API',
-        external: true,
-        x: 60,
-        y: ROW,
-      },
-      timeio(),
-      databaseRow,
-    ],
+    nodes: [externalNode('src', mdiApi, 'Web API', 60), timeio(), databaseRow],
     edges: [
       {
         from: 'timeio',
@@ -508,14 +402,7 @@ const FLOWS: Record<IngestFlowType, Flow> = {
         parallelOffsetY: 8,
         labelBelow: true,
       },
-      {
-        from: 'timeio',
-        to: 'db',
-        kind: 'data',
-        label: 'import',
-        packet: 'message',
-        packetTimeSlot: TIME_SLOT_3,
-      },
+      importEdge(TIME_SLOT_3),
     ],
   },
 };
