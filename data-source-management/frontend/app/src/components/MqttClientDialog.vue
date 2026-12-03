@@ -130,7 +130,7 @@
                   icon="publish"
                   label="Publish"
                   style="height: 40px"
-                  :disable="status !== 'connected' || !publishPayload.trim()"
+                  :disable="!canPublish"
                   @click="doPublish"
                 />
               </div>
@@ -225,6 +225,9 @@ const columns: QTableColumn<MqttMessage>[] = [
   },
 ];
 
+const isConnected = computed(() => status.value === 'connected');
+const canPublish = computed(() => isConnected.value && publishPayload.value.trim() !== '');
+
 const statusLabel = computed(
   () =>
     ({
@@ -288,7 +291,7 @@ const liveRefreshRequirementsAreMet = computed(() => {
   return page === 1 && descending && !dateTo.value;
 });
 
-const isLive = computed(() => status.value === 'connected' && liveRefreshRequirementsAreMet.value);
+const isLive = computed(() => isConnected.value && liveRefreshRequirementsAreMet.value);
 
 function onCellClick(colName: string, row: MqttMessage) {
   if (colName !== 'message') return;
@@ -367,7 +370,7 @@ function onHide() {
 onUnmounted(closeConnection);
 
 function doPublish() {
-  if (status.value !== 'connected' || !conn) {
+  if (!isConnected.value || !conn) {
     return;
   }
   conn.publish(publishSuffix.value, publishPayload.value);
