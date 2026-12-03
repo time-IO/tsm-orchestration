@@ -21,7 +21,9 @@ from timeio.ext_api import (
     NmApiSyncer,
     SensotoApiSyncer,
     ZentraApiSyncer,
+    MyAtmosphereApiSyncer,
     ExtApiRequestError,
+    ExtApiPartialResult,
     NoHttpsError,
 )
 
@@ -55,6 +57,7 @@ class SyncExtApiManager(AbstractHandler):
             "nm": NmApiSyncer(),
             "sensoto": SensotoApiSyncer(),
             "zentra": ZentraApiSyncer(),
+            "myatmosphere": MyAtmosphereApiSyncer(),
         }
 
     def act(self, content: MqttPayload.SyncExtApiT, message: MQTTMessage):
@@ -63,6 +66,9 @@ class SyncExtApiManager(AbstractHandler):
         syncer = self.sync_handlers[ext_api_name]
         try:
             data = syncer.fetch_api_data(thing, content)
+        except ExtApiPartialResult as e:
+            journal.warning(e.msg, thing.uuid)
+            data = e.data
         except (ExtApiRequestError, NoHttpsError) as e:
             journal.error(e.msg, thing.uuid)
             return
