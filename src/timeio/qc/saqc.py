@@ -107,6 +107,8 @@ class STAMPLATEScheme(saqc.FloatScheme):
                 meta = history.meta[col]
                 df.loc[valid, "measure"] = meta["func"]
                 df.loc[valid, "userLabel"] = meta["kwargs"].get("label") or ""
+            # build annotations once per field; streams without history stay absent
+            if len(history.columns):
                 series = pd.Series(index=df.index, dtype=object)
                 if not df.empty:
                     series = df.apply(self.toSTAannotations, axis=1)
@@ -136,9 +138,10 @@ class SaQCWrapper:
     @property
     def data(self) -> dict[QcFunctionStream, pd.DataFrame]:
         out = {}
+        flags = self._qc.flags  # toExternal converts all columns, so call it once
         for col in self._qc.columns:
             out[self._streams[col]] = pd.DataFrame(
-                {"data": self._qc.data[col], "quality": self._qc.flags.get(col, None)}
+                {"data": self._qc.data[col], "quality": flags.get(col, None)}
             )
         return out
 
@@ -167,6 +170,34 @@ class SaQCWrapper:
 
         if func.func_name.endswith("Generic"):
             func.params["func"] = compileGeneric(func.params.pop("function"))
+
+        if func.func_name == "flagRange" and func.field_names != func.target_names:
+            # saqc 2.10 flagRange with field!=target is O(n^2) (concatFlags/groupby-transform)
+            params = dict(func.params)
+            lo, hi = params.pop("min", None), params.pop("max", None)
+            for src, trg in zip(func.field_names, func.target_names):
+                # match saqc append mode: never override existing target flags
+                unflagged = (
+                    self._qc._flags[trg] == saqc.UNFLAGGED
+                    if trg in self._qc.columns
+                    else None
+                )
+
+                def out_of_range(x, unflagged=unflagged):
+                    mask = pd.Series(False, index=x.index)
+                    if lo is not None:
+                        mask |= x < lo
+                    if hi is not None:
+                        mask |= x > hi
+                    if unflagged is not None:
+                        mask &= unflagged.reindex(x.index, fill_value=False)
+                    return mask
+
+                self._qc = self._qc.flagGeneric(
+                    field=[src], target=[trg], func=out_of_range, **params
+                )
+                self._qc._flags.history[trg].meta[-1]["func"] = "flagRange"
+            return
 
         self._qc = saqc_func(
             field=func.field_names, target=func.target_names, **func.params
