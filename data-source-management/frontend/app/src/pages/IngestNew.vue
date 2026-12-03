@@ -17,16 +17,12 @@
       />
     </div>
 
-    <IngestOptionHelpDialog
-      :option="helpOption"
-      :icon="helpCluster?.icon"
-      @close="helpOption = null"
-    />
+    <IngestOptionHelpDialog :option="helpOption" @close="helpOption = null" />
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import IngestOptionCluster from '@/components/IngestOptionCluster.vue';
 import IngestOptionHelpDialog from '@/components/IngestOptionHelpDialog.vue';
 import type { IngestCluster, IngestOption } from '@/services/types';
@@ -140,10 +136,6 @@ const clusters: IngestCluster[] = [
 ];
 
 const helpOption = ref<IngestOption | null>(null);
-/** The cluster of the ingest whose help is open; its icon heads the dialog. */
-const helpCluster = computed(() =>
-  clusters.find((cluster) => cluster.items.some((item) => item.name === helpOption.value?.name)),
-);
 </script>
 
 <style scoped lang="scss">
