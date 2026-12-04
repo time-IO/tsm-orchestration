@@ -173,25 +173,6 @@
                     </q-item-label>
                   </q-item-section>
                 </q-item>
-                <q-item>
-                  <q-item-section>
-                    <q-item-label>Sync Enabled</q-item-label>
-                    <q-item-label caption>
-                      <q-badge :color="item.sync_enabled ? 'positive' : 'negative'">
-                        {{ item.sync_enabled ? 'Yes' : 'No' }}
-                      </q-badge>
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-
-                <q-item v-if="item.sync_enabled">
-                  <q-item-section>
-                    <q-item-label>Sync Interval</q-item-label>
-                    <q-item-label caption>
-                      {{ item.sync_interval_in_minutes }} minutes
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
               </q-list>
             </div>
           </div>
@@ -209,7 +190,7 @@
       </q-card>
 
       <div class="row q-col-gutter-md">
-        <div class="col-12 col-md-7">
+        <div class="col-12">
           <ingest-tools-section
             :uuid="item.uuid"
             :ingest-id="item.id"
@@ -221,8 +202,21 @@
           />
         </div>
 
-        <div class="col-12 col-md-5">
-          <related-sms-configurations-section :ingest-id="item.id" :ingest-name="item.name" />
+        <div class="col-12 column" :class="syncCardCompact ? 'col-md-3' : 'col-md-6'">
+          <ingest-sync-timeline-card
+            class="q-mt-md col-grow"
+            :ingest-id="item.id"
+            :sync-enabled="item.sync_enabled"
+            @compact="syncCardCompact = $event"
+          />
+        </div>
+
+        <div class="col-12 column" :class="syncCardCompact ? 'col-md-9' : 'col-md-6'">
+          <related-sms-configurations-section
+            class="col-grow"
+            :ingest-id="item.id"
+            :ingest-name="item.name"
+          />
         </div>
       </div>
     </div>
@@ -254,6 +248,7 @@ import type { IngestExternalSftpPublic } from '@/services/ingest_external_sftp/t
 import { useIngestExternalSftpStore } from '@/stores/ingestExternalSftpStore';
 import CopyBtn from '@/components/CopyBtn.vue';
 import IngestToolsSection from '@/components/IngestToolsSection.vue';
+import IngestSyncTimelineCard from '@/components/IngestSyncTimelineCard.vue';
 import { API } from '@/services';
 import RelatedSmsConfigurationsSection from '@/components/RelatedSmsConfigurationsSection.vue';
 
@@ -265,6 +260,7 @@ const store = useIngestExternalSftpStore();
 const item = ref<IngestExternalSftpPublic | null>(null);
 const deleteDialog = ref(false);
 const isLoading = ref(false);
+const syncCardCompact = ref(true);
 const isPwd = ref(true);
 const isBucketPwd = ref(true);
 
