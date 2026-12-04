@@ -101,7 +101,7 @@ function getKey(ds: Datastream) {
 const showCreateDialog = ref(false);
 
 function onAddTemporary(ds: TemporaryDatastream) {
-  selectedDatastreams.value.push(ds);
+  selectedDatastreams.value = [...selectedDatastreams.value, ds];
   showCreateDialog.value = false;
 }
 </script>
