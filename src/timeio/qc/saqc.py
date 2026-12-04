@@ -171,34 +171,6 @@ class SaQCWrapper:
         if func.func_name.endswith("Generic"):
             func.params["func"] = compileGeneric(func.params.pop("function"))
 
-        if func.func_name == "flagRange" and func.field_names != func.target_names:
-            # saqc 2.10 flagRange with field!=target is O(n^2) (concatFlags/groupby-transform)
-            params = dict(func.params)
-            lo, hi = params.pop("min", None), params.pop("max", None)
-            for src, trg in zip(func.field_names, func.target_names):
-                # match saqc append mode: never override existing target flags
-                unflagged = (
-                    self._qc._flags[trg] == saqc.UNFLAGGED
-                    if trg in self._qc.columns
-                    else None
-                )
-
-                def out_of_range(x, unflagged=unflagged):
-                    mask = pd.Series(False, index=x.index)
-                    if lo is not None:
-                        mask |= x < lo
-                    if hi is not None:
-                        mask |= x > hi
-                    if unflagged is not None:
-                        mask &= unflagged.reindex(x.index, fill_value=False)
-                    return mask
-
-                self._qc = self._qc.flagGeneric(
-                    field=[src], target=[trg], func=out_of_range, **params
-                )
-                self._qc._flags.history[trg].meta[-1]["func"] = "flagRange"
-            return
-
         self._qc = saqc_func(
             field=func.field_names, target=func.target_names, **func.params
         )
