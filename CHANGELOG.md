@@ -15,6 +15,9 @@ When adding a changelog entry, ensure the following:
 ### Added
 - QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
 
+### Fixed
+- TrueLog100-Parser handles header lines ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/836))
+
 ## [2026-11-27]
 
 ### Added

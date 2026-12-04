@@ -135,7 +135,9 @@ class ParserJobHandler(AbstractHandler):
                 self.set_tags(bucket_name, filename, str(parser_uuid), "failed")
                 raise e
             except EmptyDataError:
-                journal.warning("Parsing skipped. File: {file!r} is empty.", thing_uuid)
+                journal.warning(
+                    f"Parsing skipped. File: {file!r} is empty.", thing_uuid
+                )
                 return
             except Exception as e:
                 journal.error(
