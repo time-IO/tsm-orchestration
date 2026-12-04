@@ -1,9 +1,12 @@
 from copy import deepcopy
+import re
+import logging
 
 import pandas as pd
 
-from timeio.errors import ParsingError
 from timeio.parser.csv_parser import CsvParser
+
+logger = logging.getLogger(__name__)
 
 VALUES_PER_SENSOR = 5
 EXPECTED_FIELD_COUNT = 1 + 12 * VALUES_PER_SENSOR
@@ -12,7 +15,8 @@ DEFAULT_SETTINGS = {
     "delimiter": ",",
     "decimal": ".",
     "encoding": "utf-8",
-    # Keep every row as data and use original zero-based column positions.
+    # Header/footer removal happens during cleanup; retain every prepared row.
+    # Keep zero-based positions, including appended metadata at 61–63.
     "header": None,
     "names": None,
     "duplicate": False,
@@ -33,7 +37,10 @@ class TrueLog100Parser(CsvParser):
     A missing group may be written as just one empty field. On short rows,
     expand those fields from left to right by four fields, including at the
     end of a row. Blank lines are removed before CSV header/skip settings are
-    applied.
+    applied. An optional three-field metadata header is appended to each
+    repaired measurement as columns 61–63. Checksum lines are discarded,
+    without validating the checksum. Headerless exports remain supported.
+    Unrepairable short rows are skipped with a warning and original line number.
     """
 
     def __init__(self):
@@ -42,15 +49,28 @@ class TrueLog100Parser(CsvParser):
     @staticmethod
     def _cleanup(rawdata: str) -> str:
         lines = []
+        header = None
+        first_content_line = True
         for line_number, line in enumerate(rawdata.splitlines(), start=1):
             line = line.rstrip()
             if not line:
                 continue
 
             fields = line.split(",")
+            if first_content_line:
+                first_content_line = False
+                if len(fields) == 3 and not re.match(
+                    r"^\d{2}\.\d{2}\.\d{4}\s", fields[0]
+                ):
+                    header = line.strip()
+                    continue
+
+            if line.strip().startswith("Checksum="):
+                continue
+
             missing_fields = EXPECTED_FIELD_COUNT - len(fields)
             if missing_fields <= 0:
-                lines.append(line)
+                lines.append(f"{line},{header}" if header is not None else line)
                 continue
 
             # Preserve the timestamp; each empty measurement field can stand
@@ -63,11 +83,16 @@ class TrueLog100Parser(CsvParser):
                     missing_fields -= VALUES_PER_SENSOR - 1
 
             if missing_fields:
-                raise ParsingError(
-                    f"TrueLog100 line {line_number}: cannot repair row to "
-                    f"{EXPECTED_FIELD_COUNT} fields "
-                    f"(found {len(repaired)} after cleanup)"
+                logger.warning(
+                    "TrueLog100 line %s: skipping unrepairable row; cannot repair "
+                    "row to %s fields (found %s after cleanup)",
+                    line_number,
+                    EXPECTED_FIELD_COUNT,
+                    len(repaired),
                 )
+                continue
+            if header is not None:
+                repaired.extend(header.split(","))
             lines.append(",".join(repaired))
 
         return "\n".join(lines)
