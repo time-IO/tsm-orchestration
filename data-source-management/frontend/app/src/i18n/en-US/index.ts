@@ -50,8 +50,8 @@ export default {
       seconds: 'no seconds | 1 second | {count} seconds',
     },
     approximate: {
-      almost: 'almost {count} {unit}',
-      about: 'about {count} {unit}',
+      almost: 'almost {time}',
+      about: 'about {time}',
       units: {
         day: 'no days | 1 day | {count} days',
         hour: 'no hours | 1 hour | {count} hours',
@@ -61,6 +61,7 @@ export default {
     context: {
       timeAgo: '{time} ago',
       timeIn: 'in {time}',
+      timeInLessThanMinute: 'in less than a minute',
       timeLast: 'last {time}',
     },
   },

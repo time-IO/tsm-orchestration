@@ -74,10 +74,8 @@ export function formatApprox(milliseconds: number): string {
     prefixKey = minutes < count ? 'almost' : 'about';
   }
 
-  const prefix = i18n.global.t(`${tPath}.approximate.${prefixKey}`, { count, unit });
-  const unitLabel = i18n.global.t(`${tPath}.approximate.units.${unit}`, { count });
-
-  return prefix.replace('{unit}', unitLabel);
+  const time = i18n.global.t(`${tPath}.approximate.units.${unit}`, { count });
+  return i18n.global.t(`${tPath}.approximate.${prefixKey}`, { time });
 }
 
 /**

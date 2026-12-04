@@ -21,6 +21,7 @@ export const useAuthStore = defineStore('auth', {
     accessToken: (state) => state.user?.access_token ?? null,
     getUserInfo: (state) => state.user?.profile || null,
     canReparse: (state) => !!state.userInfo?.is_superuser,
+    isSuperuser: (state) => !!state.userInfo?.is_superuser,
     initials(): string | null {
       if (this.isAuthenticated && this.userInfo) {
         const givenName = this.userInfo.given_name;
