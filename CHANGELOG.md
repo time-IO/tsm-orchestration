@@ -12,6 +12,9 @@ When adding a changelog entry, ensure the following:
 
 ## [Unreleased]
 
+### Fixed
+- Incorrect error message when creating a datastream for required target property of a QC function ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/845))
+
 ## [2026-11-27]
 
 ### Added
