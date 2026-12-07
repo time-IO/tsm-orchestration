@@ -34,23 +34,23 @@
 
             <q-separator />
 
-            <q-tab-panels v-model="activeTab" animated>
-              <q-tab-panel name="date" class="q-pa-none">
+            <q-tab-panels v-model="activeTab" class="picker-panels" animated>
+              <q-tab-panel name="date" class="q-pa-none column no-wrap">
                 <q-date
                   v-model="draft"
                   :mask="dateTimeMask"
-                  class="full-width"
+                  class="full-width col"
                   flat
                   square
                   today-btn
                 />
               </q-tab-panel>
 
-              <q-tab-panel name="time" class="q-pa-none">
+              <q-tab-panel name="time" class="q-pa-none column no-wrap">
                 <q-time
                   v-model="draft"
                   :mask="dateTimeMask"
-                  class="full-width"
+                  class="full-width col"
                   format24h
                   with-seconds
                   flat
@@ -109,5 +109,9 @@ function confirm() {
 .datetime-picker {
   width: 320px;
   max-width: 100%;
+}
+
+.picker-panels {
+  height: 390px;
 }
 </style>
