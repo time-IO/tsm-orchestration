@@ -15,20 +15,11 @@
 
 <script setup lang="ts">
 import { QSelect } from 'quasar';
+import { EXTERNAL_APIS } from '@/utils/external_api_utils';
 
 const model = defineModel();
 
-const options = [
-  { id: 'bosch', name: 'Bosch IoT' },
-  { id: 'dwd', name: 'Deutscher Wetterdienst' },
-  { id: 'nm', name: 'Neutron Monitor' },
-  { id: 'ttn', name: 'The Things network' },
-  { id: 'tsystems', name: 'TSystems' },
-  { id: 'uba', name: 'Umweltbundesamt (UBA) Air Data' },
-  { id: 'sensoto', name: 'Sensoto' },
-  { id: 'zentra', name: 'Zentra' },
-  { id: 'myatmosphere', name: 'Palas MyAtmosphere Device Measurements' },
-];
+const options = EXTERNAL_APIS.map((api) => ({ id: api.name, name: api.label }));
 </script>
 
 <style scoped></style>
