@@ -44,10 +44,10 @@ public class ContextApiServlet extends HttpServlet {
                     type="javax.sql.DataSource" driverClassName="org.postgresql.Driver"
                     url="jdbc:%s"
                     username="%s" password="%s"
-                    maxTotal="5" minIdle="1" maxIdle="2" maxWaitMillis="10000"
+                    maxTotal="5" minIdle="0" maxIdle="5" maxWaitMillis="10000"
                     connectionProperties="connectTimeout=10;loginTimeout=10;socketTimeout=130"
                     testWhileIdle="true" validationQueryTimeout="5"
-                    timeBetweenEvictionRunsMillis="30000"
+                    timeBetweenEvictionRunsMillis="10000"
                     minEvictableIdleTimeMillis="60000"
                     defaultAutoCommit="false"
                 />
