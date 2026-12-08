@@ -75,3 +75,38 @@ def test_worker_without_reparse_topic_never_reparses(mocks):
     h.is_valid_event = MagicMock(return_value=False)
 
     h.act({"EventName": "x"}, trigger_message(REPARSE_TOPIC))
+
+
+@pytest.mark.parametrize(
+    "subscription", [REPARSE_TOPIC, f"$share/file-ingest-triggered/{REPARSE_TOPIC}"]
+)
+def test_configured_reparse_subscription_routes_the_original_topic(
+    monkeypatch, subscription
+):
+    for key, value in {
+        "TOPIC": "$share/file-ingest-triggered/object_storage_notification_triggered",
+        "TOPIC_REPARSE_FILES": subscription,
+        "MQTT_BROKER": "broker:1883",
+        "MQTT_USER": "user",
+        "MQTT_PASSWORD": "pw",
+        "MQTT_CLIENT_ID": "file-ingest-triggered",
+        "MQTT_QOS": "2",
+        "MQTT_CLEAN_SESSION": "False",
+        "MINIO_URL": "minio:9000",
+        "MINIO_ACCESS_KEY": "key",
+        "MINIO_SECURE_KEY": "secret",
+        "TOPIC_DATA_PARSED": "data_parsed",
+        "DSMDB_DSN": "dsn",
+        "DB_API_BASE_URL": "http://db-api",
+        "DB_API_AUTH_TOKEN": "token",
+    }.items():
+        monkeypatch.setenv(key, value)
+    with patch.object(run_file_ingest, "Minio"), patch.object(run_file_ingest, "DBapi"):
+        handler = ParserJobHandler()
+
+    assert subscription in handler.topics
+    assert handler.reparse_topic == REPARSE_TOPIC
+    handler.act_reparse = MagicMock()
+    content = {"thing": "thing-uuid"}
+    handler.act(content, trigger_message())
+    handler.act_reparse.assert_called_once_with(content)

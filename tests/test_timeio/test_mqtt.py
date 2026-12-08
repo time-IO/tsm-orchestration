@@ -4,13 +4,13 @@ import pytest
 from paho.mqtt.client import MQTTMessage
 from unittest.mock import MagicMock
 
-from timeio.mqtt import AbstractHandler
+from timeio.mqtt import AbstractHandler, get_topic_filter
 
 
 class RecordingHandler(AbstractHandler):
-    def __init__(self):
+    def __init__(self, topics=None):
         super().__init__(
-            topics=["test/topic"],
+            topics=["test/topic"] if topics is None else topics,
             mqtt_broker="broker:1883",
             mqtt_user="user",
             mqtt_password="pw",
@@ -122,3 +122,74 @@ def test_healthcheck_topic_is_still_subscribed():
 
     calls = [c.args for c in handler.mqtt_client.subscribe.call_args_list]
     assert (handler._healthcheck_topic, 0) in calls
+
+
+def test_shared_subscriptions_are_used_verbatim_but_healthchecks_stay_individual():
+    topics = [
+        "$share/file-ingest-triggered/object_storage_notification_triggered",
+        "$share/file-ingest-triggered/reparse_files_triggered",
+    ]
+    handler = make_handler(topics)
+
+    # Reconnects must restore the same shared subscriptions.
+    for _ in range(2):
+        handler.mqtt_client.subscribe.reset_mock()
+        handler.on_connect(handler.mqtt_client, None, None, 0)
+        calls = [c.args for c in handler.mqtt_client.subscribe.call_args_list]
+        assert calls == [(t, 1) for t in topics] + [(handler._healthcheck_topic, 0)]
+        assert set(handler._mid_to_topic.values()) >= set(topics)
+
+
+def test_shared_replicas_have_distinct_client_and_healthcheck_ids(monkeypatch):
+    topics = ["$share/ingest/test/topic"]
+    monkeypatch.setattr("timeio.mqtt.socket.gethostname", lambda: "replica-1")
+    first = RecordingHandler(topics)
+    monkeypatch.setattr("timeio.mqtt.socket.gethostname", lambda: "replica-2")
+    second = RecordingHandler(topics)
+
+    assert first.mqtt_client_id == "cid-replica-1"
+    assert second.mqtt_client_id == "cid-replica-2"
+    assert first.mqtt_client._client_id == b"cid-replica-1"
+    assert second.mqtt_client._client_id == b"cid-replica-2"
+    assert first._healthcheck_topic != second._healthcheck_topic
+
+
+def test_without_shared_topics_client_identity_is_unchanged():
+    handler = RecordingHandler()
+    assert handler.mqtt_client_id == "cid"
+    assert handler.mqtt_client._client_id == b"cid"
+
+
+def test_mixed_topics_detect_shared_subscription_and_preserve_ordinary_topic(
+    monkeypatch,
+):
+    monkeypatch.setattr("timeio.mqtt.socket.gethostname", lambda: "replica")
+    handler = make_handler(["ordinary/topic", "$share/workers/test/topic"])
+    handler.on_connect(handler.mqtt_client, None, None, 0)
+
+    assert handler.mqtt_client_id == "cid-replica"
+    calls = [c.args for c in handler.mqtt_client.subscribe.call_args_list]
+    assert calls[:2] == [("ordinary/topic", 1), ("$share/workers/test/topic", 1)]
+
+
+def test_shared_subscription_preserves_original_message_topic():
+    handler = RecordingHandler(["$share/ingest/test/topic"])
+    handler.act = MagicMock()
+    message = make_message(b'{"thing": "abc"}')
+
+    handler.on_message(None, None, message)
+
+    handler.act.assert_called_once_with({"thing": "abc"}, message)
+    assert message.topic == "test/topic"
+
+
+@pytest.mark.parametrize(
+    "subscription, topic_filter",
+    [
+        ("ordinary/topic", "ordinary/topic"),
+        ("$share/group/a/b", "a/b"),
+        ("$share/group/a/+/c/#", "a/+/c/#"),
+    ],
+)
+def test_topic_filter_removes_only_the_shared_prefix(subscription, topic_filter):
+    assert get_topic_filter(subscription) == topic_filter

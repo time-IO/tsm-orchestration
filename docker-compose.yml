@@ -806,7 +806,7 @@ services:
         condition: service_healthy
     environment:
       LOG_LEVEL: "${LOG_LEVEL}"
-      TOPIC: object_storage_notification
+      TOPIC: "$$share/file-ingest/object_storage_notification"
       MQTT_BROKER: mqtt-broker:1883
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
@@ -850,7 +850,7 @@ services:
         condition: service_healthy
     environment:
       LOG_LEVEL: "${LOG_LEVEL}"
-      TOPIC: object_storage_notification_triggered
+      TOPIC: "$$share/file-ingest-triggered/object_storage_notification_triggered"
       MQTT_BROKER: mqtt-broker:1883
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
@@ -868,7 +868,7 @@ services:
       JOURNALING: "${JOURNALING}"
       RESTART_MAX_ATTEMPTS: "${SERVICE_WORKER_RESTART_MAX_ATTEMPTS}"
       RESTART_WINDOW_SECONDS: "${SERVICE_WORKER_RESTART_WINDOW_SECONDS}"
-      TOPIC_REPARSE_FILES: reparse_files_triggered
+      TOPIC_REPARSE_FILES: "$$share/file-ingest-triggered/reparse_files_triggered"
     entrypoint: ["./worker_launcher.sh", "python3", "run_file_ingest.py"]
     volumes:
       - ./migrations/worker_file_ingest/datastream_mapping/:/tmp/datastream_mapping/
@@ -893,7 +893,7 @@ services:
         condition: service_healthy
     environment:
       LOG_LEVEL: "${LOG_LEVEL}"
-      TOPIC: "${TOPIC_DATA_PARSED}"
+      TOPIC: "$$share/worker-qaqc/${TOPIC_DATA_PARSED}"
       MQTT_BROKER: mqtt-broker:1883
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
@@ -929,7 +929,7 @@ services:
         condition: service_healthy
     environment:
       LOG_LEVEL: "${LOG_LEVEL}"
-      TOPIC: run_qc_triggered
+      TOPIC: "$$share/worker-run-qc-triggered/run_qc_triggered"
       MQTT_BROKER: mqtt-broker:1883
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
