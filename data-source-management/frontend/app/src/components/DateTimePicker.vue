@@ -10,7 +10,7 @@
     hide-bottom-space
   >
     <template #append>
-      <q-icon name="edit_calendar" class="cursor-pointer q-ml-xs text-primary">
+      <q-icon name="edit_calendar" class="cursor-pointer q-ml-xs text-primary text-grey-8">
         <q-popup-proxy
           v-model="popup"
           cover
