@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from paramiko import WarningPolicy
 from timeio.mqtt import AbstractHandler, MQTTMessage
 from timeio.common import get_envvar, get_envvar_as_list, setup_logging
-from timeio.crypto import decrypt, get_crypt_key
+from timeio.crypto import decrypt_optional, get_crypt_key
 from timeio.remote_fs import MinioFS, SftpFS, sync, FtpFS
 from timeio.feta import Thing
 from timeio.typehints import MqttPayload
@@ -44,11 +44,6 @@ DSN format:
 """
 
 
-def _decrypt_optional(value: str | None) -> str | None:
-    """Decrypt a stored secret; an unset secret stays None (decrypt("") raises)."""
-    return decrypt(value, get_crypt_key()) if value else None
-
-
 class SyncExtSftpManager(AbstractHandler):
 
     def __init__(self):
@@ -77,7 +72,7 @@ class SyncExtSftpManager(AbstractHandler):
         except Exception as e:
             # details stay in the log, they may contain internal information
             journal.error(
-                f"Failed to open the raw data storage ({type(e).__name__}).",
+                f"Failed to open bucket in object storage ({type(e).__name__}).",
                 thing.uuid,
             )
             logger.error(f"Failed to open bucket {thing.s3_store.bucket}: {e}")
@@ -92,8 +87,8 @@ class SyncExtSftpManager(AbstractHandler):
         }.get(scheme)
         try:
             # A thing uses either a password or a key; the other one is empty.
-            priv_key = _decrypt_optional(thing.ext_sftp.ssh_priv_key)
-            password = _decrypt_optional(thing.ext_sftp.password)
+            priv_key = decrypt_optional(thing.ext_sftp.ssh_priv_key, get_crypt_key())
+            password = decrypt_optional(thing.ext_sftp.password, get_crypt_key())
             source = fs_class.from_credentials(
                 uri=thing.ext_sftp.uri,
                 username=thing.ext_sftp.user,
