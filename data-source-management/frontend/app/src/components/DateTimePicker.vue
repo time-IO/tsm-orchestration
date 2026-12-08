@@ -86,7 +86,7 @@ const { label = 'Select begin date' } = defineProps<{
   label?: string;
 }>();
 
-const model = defineModel<string | undefined>();
+const model = defineModel<string | undefined | null>();
 
 const dateTimeMask = 'YYYY-MM-DD HH:mm:ss';
 
