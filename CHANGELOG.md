@@ -12,6 +12,9 @@ When adding a changelog entry, ensure the following:
 
 ## [Unreleased]
 
+### Added
+- File-ingest and QC workers support multiple replicas through MQTT shared subscriptions and unique client IDs ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/848))
+
 ### Fixed
 - TrueLog100-Parser handles header lines ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/836))
 - Incorrect error message when creating a datastream for required target property of a QC function ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/845))
