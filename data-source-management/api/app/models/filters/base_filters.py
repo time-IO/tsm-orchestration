@@ -1,6 +1,7 @@
 from datetime import datetime
-from uuid import UUID
+from pydantic import AwareDatetime
 from fastapi_filters import FilterField, FilterSet
+from fastapi_filters.operators import get_filter_operators
 
 
 class BaseFilter(FilterSet):
@@ -11,7 +12,9 @@ class BaseFilter(FilterSet):
     name: FilterField[str]
     uuid: FilterField[str]
     created_by_id: FilterField[int]
-    created_at: FilterField[datetime]
+    created_at: FilterField[AwareDatetime] = FilterField(
+        AwareDatetime, operators=[*get_filter_operators(datetime)]
+    )
 
 
 class IngestFilter(FilterSet):
@@ -22,7 +25,9 @@ class IngestFilter(FilterSet):
     name: FilterField[str]
     uuid: FilterField[str]
     created_by_id: FilterField[int]
-    created_at: FilterField[datetime]
+    created_at: FilterField[AwareDatetime] = FilterField(
+        AwareDatetime, operators=[*get_filter_operators(datetime)]
+    )
     ingest_type: FilterField[str]
 
 
@@ -36,5 +41,7 @@ class ParserDetailedFilter(FilterSet):
     name: FilterField[str]
     uuid: FilterField[str]
     created_by_id: FilterField[int]
-    created_at: FilterField[datetime]
+    created_at: FilterField[AwareDatetime] = FilterField(
+        AwareDatetime, operators=[*get_filter_operators(datetime)]
+    )
     parser_type: FilterField[str]

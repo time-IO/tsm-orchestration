@@ -4,6 +4,7 @@ import type {
   QTableRequestPropPagination,
 } from '@/services/types';
 import { axiosInstance } from '@/boot/axios';
+import { toUtcDatetime } from '@/utils/utcDatetime';
 
 export function createIngestApiService<TPublic, TCreate, TUpdate>(apiPath: string) {
   function prepareParams(pagination: QTableRequestPropPagination, filters: DefaultFilter) {
@@ -26,10 +27,10 @@ export function createIngestApiService<TPublic, TCreate, TUpdate>(apiPath: strin
       params['permission_group_id[eq]'] = filters.permission_group_id;
     }
     if (filters.date_from !== undefined && filters.date_from !== null) {
-      params['created_at[ge]'] = filters.date_from;
+      params['created_at[ge]'] = toUtcDatetime(filters.date_from);
     }
     if (filters.date_to !== undefined && filters.date_to !== null) {
-      params['created_at[le]'] = filters.date_to;
+      params['created_at[le]'] = toUtcDatetime(filters.date_to);
     }
     if (
       filters.functions !== undefined &&
