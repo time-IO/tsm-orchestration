@@ -15,3 +15,8 @@ def encrypt(data: str, key: str) -> str:
 
 def decrypt(token: str, key: str):
     return Fernet(key).decrypt(token).decode()
+
+
+def decrypt_optional(token: str | None, key: str) -> str | None:
+    # an unset secret is stored empty; decrypt("") raises InvalidToken
+    return decrypt(token, key) if token else None
