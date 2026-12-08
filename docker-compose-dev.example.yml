@@ -38,6 +38,10 @@ services:
     volumes:
       - ./src:/home/appuser/app/src
 
+  worker-run-qc-triggered:
+    volumes:
+      - ./src:/home/appuser/app/src
+
   worker-mqtt-ingest:
     volumes:
       - ./src:/home/appuser/app/src
