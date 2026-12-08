@@ -14,6 +14,7 @@ When adding a changelog entry, ensure the following:
 
 ### Added
 - File-ingest and QC workers support multiple replicas through MQTT shared subscriptions and unique client IDs ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/848))
+- QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
 
 ### Fixed
 - TrueLog100-Parser handles header lines ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/836))
@@ -24,9 +25,6 @@ When adding a changelog entry, ensure the following:
 - The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
 - More consistent labels for external APIs across the Data Source Management ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/840))
 - changed DateTimePicker; updated modal for triggering qc setting ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/837))
-
-### Added
-- QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
 
 ## [2026-11-27]
 
