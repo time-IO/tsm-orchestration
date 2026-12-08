@@ -46,6 +46,7 @@ mqtt-service-test:
     - "docker compose up -d --no-deps --wait --wait-timeout 300 mqtt-broker"
   script:
     - ".gitlab/ci/py/mqtt-service-test.py || exit 1"
+    - "python3 .gitlab/ci/py/mqtt-shared-subscription-test.py"
     - "docker compose logs mqtt-cat"
   rules:
     # Run if pipeline is triggered by a tag and build job was successful

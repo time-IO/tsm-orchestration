@@ -48,6 +48,48 @@ issued by
 
 It will take some seconds until everything is up.
 
+### Run multiple file-ingest or QC workers
+
+`worker-file-ingest`, `worker-file-ingest-triggered`, `worker-run-qaqc`, and
+`worker-run-qc-triggered` support multiple replicas through MQTT shared
+subscriptions. Groups are configured in `TOPIC` and `TOPIC_REPARSE_FILES` as
+`$share/<group>/<topic>` (escape `$` as `$$` in Compose). Client IDs include the
+container hostname, so each replica must have a distinct hostname.
+
+From the orchestration repository root, build the shared worker image and scale
+individual services:
+
+```bash
+./dc.sh build worker-file-ingest
+./dc.sh up -d --scale worker-file-ingest=2 --scale worker-run-qaqc=2 \
+  worker-file-ingest worker-run-qaqc
+```
+
+Use a scale of `1` to return to one replica. Use `./dc-with-dev.sh` for the
+development override. Shared subscriptions do not guarantee completion order
+or exactly-once processing.
+
+The `mqtt-service-test` CI job checks shared delivery, unique client IDs,
+health checks, and container restarts. To run it locally using the existing
+worker image, with Docker running and `.env` configured:
+
+```bash
+./dc.sh up -d --wait --wait-timeout 300 mqtt-broker
+./dc.sh run --rm --no-deps -T --user 0 --entrypoint bash \
+  --volume "$(pwd -P):$(pwd -P):ro" \
+  --volume /var/run/docker.sock:/var/run/docker.sock \
+  --workdir "$(pwd -P)" \
+  --env MQTT_SERVICE_TEST_HOST=mqtt-broker \
+  worker-file-ingest -ec '
+    apt-get update
+    apt-get install -y --no-install-recommends docker-cli docker-compose
+    exec python3 -u .gitlab/ci/py/mqtt-shared-subscription-test.py
+  '
+```
+
+The test removes its temporary containers; the broker and dependencies remain
+running.
+
 ## 3. Create a thing
 
 A *thing* in ZID/TSM/STA sense is an entity that is producing time

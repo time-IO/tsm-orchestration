@@ -14,7 +14,7 @@ from timeio.common import get_envvar, get_envvar_as_list, setup_logging
 from timeio.errors import UserInputError, ParsingError, ParsingWarning, EmptyDataError
 from timeio.feta import Thing, FileParser, ObjectNotFound
 from timeio.journaling import Journal
-from timeio.mqtt import AbstractHandler, MQTTMessage
+from timeio.mqtt import AbstractHandler, MQTTMessage, get_topic_filter
 from timeio.parser import get_parser
 from timeio.databases import DBapi
 from timeio.reparse import make_publisher, reparse_files
@@ -45,7 +45,7 @@ class ParserJobHandler(AbstractHandler):
             mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
             mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
         )
-        self.reparse_topic = reparse_topic
+        self.reparse_topic = get_topic_filter(reparse_topic) if reparse_topic else None
         self.minio = Minio(
             endpoint=get_envvar("MINIO_URL"),
             access_key=get_envvar("MINIO_ACCESS_KEY"),

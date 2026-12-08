@@ -4,6 +4,7 @@ import json
 import logging
 import sys
 import os
+import socket
 import threading
 import time
 import traceback
@@ -25,6 +26,14 @@ from timeio.errors import (
 logger = logging.getLogger("mqtt-handler")
 
 
+def get_topic_filter(subscription: str) -> str:
+    """Return the delivered topic filter without a shared-subscription prefix."""
+    if not subscription.startswith("$share/"):
+        return subscription
+    # MQTT delivers the original topic without the $share/<group>/ prefix.
+    return subscription.split("/", 2)[2]
+
+
 class AbstractHandler(ABC):
     def __init__(
         self,
@@ -38,6 +47,10 @@ class AbstractHandler(ABC):
     ):
         if not isinstance(topics, list) or not topics or not all(topics):
             raise ValueError(f"non-empty list of MQTT topics required, got {topics!r}")
+        if any(topic.startswith("$share/") for topic in topics):
+            # Docker gives each replica its own hostname. Keep this identity stable
+            # across reconnects and container restarts, including publisher clients.
+            mqtt_client_id = f"{mqtt_client_id}-{socket.gethostname()}"
         self.topics = topics
         self.mqtt_broker = mqtt_broker
         self.mqtt_user = mqtt_user
