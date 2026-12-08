@@ -22,6 +22,9 @@ When adding a changelog entry, ensure the following:
 - More consistent labels for external APIs across the Data Source Management ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/840))
 - changed DateTimePicker; updated modal for triggering qc setting ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/837))
 
+### Added
+- QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
+
 ## [2026-11-27]
 
 ### Added

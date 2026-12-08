@@ -30,6 +30,7 @@ WHERE o.datastream_id = (
     WHERE dp.position = ${{datastream_pos:singlequote}}
     AND dp.t_uuid::text = '{uuid}'
 ) AND ${{show_qaqc_flags}} = 'True'
+AND $__timeFilter(o.result_time)
 AND result_quality IS NOT NULL
 AND result_quality <> 'null'
 AND (
