@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import pytest
+from pathlib import Path
 import timeio.grafana.utils as grafana_utils
 from unittest.mock import MagicMock
 from timeio.grafana.dashboard import GrafanaDashboard
@@ -69,6 +70,24 @@ def test_dashboard_exists_false(mock_grafana_dashboard, mock_grafana_api):
         response=None, message="msg", status_code=404
     )
     assert mock_grafana_dashboard._exists("123") is False
+
+
+def test_sta_observation_panel_has_qaqc_flags(mock_grafana_dashboard, monkeypatch):
+    # SQL loaders open files relative to src/
+    monkeypatch.chdir(Path(__file__).parents[2] / "src")
+    thing = MagicMock(uuid="thing-uuid")
+    panel = mock_grafana_dashboard._sta_observation_panel(thing, {"uid": "ds"})
+
+    targets = {t["refId"]: t for t in panel["targets"]}
+    assert set(targets) == {"A", "B"}
+    sql = targets["B"]["rawSql"]
+    assert "${show_qaqc_flags} = 'True'" in sql
+    assert "${sta_datastream:raw}" in sql
+    assert '$__timeFilter(o."PHENOMENON_TIME_START")' in sql
+    assert "'thing-uuid'" in sql and "{uuid}" not in sql
+    assert panel["fieldConfig"]["overrides"] == [
+        GrafanaDashboard._show_qaqc_overrides()
+    ]
 
 
 def test_user_get_id_true(mock_grafana_api, mock_grafana_user):
