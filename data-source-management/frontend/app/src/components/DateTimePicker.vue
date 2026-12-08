@@ -1,31 +1,77 @@
 <template>
   <q-input
-    filled
     v-model="model"
-    label="Select begin date"
+    :label="label"
+    :class="!Dark.isActive && 'bg-white'"
     mask="####-##-## ##:##:##"
-    v-bind="$attrs"
+    placeholder="YYYY-MM-DD HH:mm:ss"
+    dense
+    outlined
+    hide-bottom-space
   >
-    <template v-slot:append>
-      <q-icon name="access_time" class="cursor-pointer">
-        <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-          <q-time v-model="model" mask="YYYY-MM-DD HH:mm:ss" format24h with-seconds>
-            <div class="row items-center justify-end">
-              <q-btn v-close-popup label="Close" color="primary" flat />
-            </div>
-          </q-time>
-        </q-popup-proxy>
-      </q-icon>
-    </template>
+    <template #append>
+      <q-icon name="edit_calendar" class="cursor-pointer q-ml-xs text-primary text-grey-8">
+        <q-popup-proxy
+          v-model="popup"
+          cover
+          transition-show="scale"
+          transition-hide="scale"
+          @before-show="initPicker"
+        >
+          <div class="q-pa-sm datetime-picker">
+            <q-tabs
+              v-model="activeTab"
+              active-color="primary"
+              indicator-color="primary"
+              align="justify"
+              dense
+              narrow-indicator
+              no-caps
+            >
+              <q-tab name="date" icon="event" label="Date" />
+              <q-tab name="time" icon="access_time" label="Time" />
+            </q-tabs>
 
-    <template v-slot:prepend>
-      <q-icon name="event" class="cursor-pointer">
-        <q-popup-proxy cover transition-show="scale" transition-hide="scale">
-          <q-date v-model="model" mask="YYYY-MM-DD HH:mm:ss">
-            <div class="row items-center justify-end">
-              <q-btn v-close-popup label="Close" color="primary" flat />
+            <q-separator />
+
+            <q-tab-panels v-model="activeTab" class="picker-panels" animated>
+              <q-tab-panel name="date" class="q-pa-none column no-wrap">
+                <q-date
+                  v-model="draft"
+                  :mask="dateTimeMask"
+                  class="full-width col"
+                  flat
+                  square
+                  today-btn
+                />
+              </q-tab-panel>
+
+              <q-tab-panel name="time" class="q-pa-none column no-wrap">
+                <q-time
+                  v-model="draft"
+                  :mask="dateTimeMask"
+                  class="full-width col"
+                  format24h
+                  with-seconds
+                  flat
+                  square
+                  now-btn
+                />
+              </q-tab-panel>
+            </q-tab-panels>
+
+            <q-separator />
+
+            <div class="text-center text-caption q-py-sm">
+              {{ draft }}
             </div>
-          </q-date>
+
+            <div class="row items-center justify-end q-gutter-sm">
+              <q-btn v-close-popup label="Cancel" color="primary" flat dense />
+
+              <q-btn label="OK" color="primary" flat dense :disable="!draft" @click="confirm" />
+            </div>
+          </div>
         </q-popup-proxy>
       </q-icon>
     </template>
@@ -33,7 +79,39 @@
 </template>
 
 <script setup lang="ts">
-const model = defineModel<string | undefined>();
+import { ref } from 'vue';
+import { Dark, date } from 'quasar';
+
+const { label = 'Select begin date' } = defineProps<{
+  label?: string;
+}>();
+
+const model = defineModel<string | undefined | null>();
+
+const dateTimeMask = 'YYYY-MM-DD HH:mm:ss';
+
+const popup = ref(false);
+const draft = ref<string | null>(null);
+const activeTab = ref<'date' | 'time'>('date');
+
+function initPicker() {
+  activeTab.value = 'date';
+  draft.value = model.value || date.formatDate(new Date(), dateTimeMask);
+}
+
+function confirm() {
+  model.value = draft.value ?? undefined;
+  popup.value = false;
+}
 </script>
 
-<style scoped></style>
+<style scoped>
+.datetime-picker {
+  width: 320px;
+  max-width: 100%;
+}
+
+.picker-panels {
+  height: 390px;
+}
+</style>
