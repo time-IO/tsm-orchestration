@@ -254,7 +254,7 @@ import ParserValidateCsv from '@/components/ParserValidateCsv.vue';
 import { QForm } from 'quasar';
 import { parseJsonField, toNullableNumber } from '@/utils/string_utils';
 import type { CsvParserFormData } from '@/utils/parser_csv_utils';
-import {showTimestampDocs} from "@/utils/parser_utils";
+import { showTimestampDocs } from '@/utils/parser_utils';
 
 const {
   title,

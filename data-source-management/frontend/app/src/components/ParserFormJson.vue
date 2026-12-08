@@ -212,7 +212,7 @@ import ParserTimezoneSelect from '@/components/ParserTimezoneSelect.vue';
 import { rules } from '@/utils/validation/rules';
 import ParserValidateJson from '@/components/ParserValidateJson.vue';
 import { QForm } from 'quasar';
-import {showTimestampDocs} from "@/utils/parser_utils";
+import { showTimestampDocs } from '@/utils/parser_utils';
 
 type JsonParserFormData = JsonParserUpdate & {
   permission_group_id?: number | null;
@@ -295,7 +295,6 @@ function addTimestampKey() {
 function removeTimestampKey(index: number) {
   formData.value.timestamp_keys.splice(index, 1);
 }
-
 
 function addExcludedKey() {
   if (!formData.value.excluded_keys) {

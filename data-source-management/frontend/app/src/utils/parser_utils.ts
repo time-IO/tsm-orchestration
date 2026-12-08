@@ -23,5 +23,4 @@ export function parserDisplayName(
 
 export function showTimestampDocs() {
   window.open('https://www.strfti.me/', '_blank');
-};
-
+}
