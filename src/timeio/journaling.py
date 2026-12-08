@@ -69,11 +69,21 @@ class Journal:
                 "variable DB_API_BASE_URL must be set."
             )
         # check if up
-        with request.urlopen(f"{self.base_url}/health") as resp:
-            if resp.status != 200:
-                raise ConnectionError(
-                    f"Failed to ping DB API '{self.base_url}/health'. "
-                    f"HTTP status code: {resp.status}"
+        try:
+            with request.urlopen(f"{self.base_url}/health") as resp:
+                if resp.status != 200:
+                    raise ConnectionError(
+                        f"Failed to ping DB API '{self.base_url}/health'. "
+                        f"HTTP status code: {resp.status}"
+                    )
+        except Exception as e:
+            if self.error_strategy == "raise":
+                raise
+            if self.error_strategy == "warn":
+                warnings.warn(
+                    f"Failed to ping DB API, because of {type(e).__name__}: {e}",
+                    RuntimeWarning,
+                    stacklevel=2,
                 )
 
     def info(self, message, thing_uuid):
