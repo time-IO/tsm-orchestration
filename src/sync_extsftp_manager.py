@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from paramiko import WarningPolicy
 from timeio.mqtt import AbstractHandler, MQTTMessage
 from timeio.common import get_envvar, get_envvar_as_list, setup_logging
-from timeio.crypto import decrypt, get_crypt_key
+from timeio.crypto import decrypt_optional, get_crypt_key
 from timeio.remote_fs import MinioFS, SftpFS, sync, FtpFS
 from timeio.feta import Thing
 from timeio.typehints import MqttPayload
@@ -61,15 +61,22 @@ class SyncExtSftpManager(AbstractHandler):
     def act(self, content: MqttPayload.SyncExtSftpT, message: MQTTMessage):
         thing = Thing.from_uuid(content["thing"], dsn=self.dsmdb_dsn)
         minio_secure = get_envvar("MINIO_SECURE").lower() not in ["false", "0"]
-        target = MinioFS.from_credentials(
-            endpoint=get_envvar("MINIO_URL"),
-            access_key=get_envvar("MINIO_USER"),
-            secret_key=get_envvar("MINIO_PASSWORD"),
-            bucket_name=thing.s3_store.bucket,
-            secure=minio_secure,
-        )
-        priv_key = decrypt(thing.ext_sftp.ssh_priv_key, get_crypt_key())
-        password = decrypt(thing.ext_sftp.password, get_crypt_key())
+        try:
+            target = MinioFS.from_credentials(
+                endpoint=get_envvar("MINIO_URL"),
+                access_key=get_envvar("MINIO_USER"),
+                secret_key=get_envvar("MINIO_PASSWORD"),
+                bucket_name=thing.s3_store.bucket,
+                secure=minio_secure,
+            )
+        except Exception as e:
+            # details stay in the log, they may contain internal information
+            journal.error(
+                f"Failed to open bucket in object storage ({type(e).__name__}).",
+                thing.uuid,
+            )
+            logger.error(f"Failed to open bucket {thing.s3_store.bucket}: {e}")
+            return
         uri = urlparse(thing.ext_sftp.uri)
         scheme = uri.scheme.lower()
         if scheme != "ftp":
@@ -79,12 +86,15 @@ class SyncExtSftpManager(AbstractHandler):
             "sftp": SftpFS,
         }.get(scheme)
         try:
+            # A thing uses either a password or a key; the other one is empty.
+            priv_key = decrypt_optional(thing.ext_sftp.ssh_priv_key, get_crypt_key())
+            password = decrypt_optional(thing.ext_sftp.password, get_crypt_key())
             source = fs_class.from_credentials(
                 uri=thing.ext_sftp.uri,
                 username=thing.ext_sftp.user,
                 password=password,
                 path=thing.ext_sftp.path,
-                keyfile_path=io.StringIO(priv_key),
+                keyfile_path=io.StringIO(priv_key) if priv_key else None,
                 missing_host_key_policy=WarningPolicy(),
             )
         except Exception as e:
