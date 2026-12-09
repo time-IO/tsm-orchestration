@@ -107,6 +107,8 @@ class STAMPLATEScheme(saqc.FloatScheme):
                 meta = history.meta[col]
                 df.loc[valid, "measure"] = meta["func"]
                 df.loc[valid, "userLabel"] = meta["kwargs"].get("label") or ""
+            # build annotations once per field; streams without history stay absent
+            if len(history.columns):
                 series = pd.Series(index=df.index, dtype=object)
                 if not df.empty:
                     series = df.apply(self.toSTAannotations, axis=1)
@@ -136,9 +138,10 @@ class SaQCWrapper:
     @property
     def data(self) -> dict[QcFunctionStream, pd.DataFrame]:
         out = {}
+        flags = self._qc.flags  # toExternal converts all columns, so call it once
         for col in self._qc.columns:
             out[self._streams[col]] = pd.DataFrame(
-                {"data": self._qc.data[col], "quality": self._qc.flags.get(col, None)}
+                {"data": self._qc.data[col], "quality": flags.get(col, None)}
             )
         return out
 
