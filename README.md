@@ -19,7 +19,7 @@ that repo:
 ## 1. Create environment/config file from example:
 
 ```bash
-cp .env.example .env 
+cp .env.example .env
 ```
 The settings from the example are ok for local testing and development.
 Postgres, Minio and MQTT services are exposed on localhost, so you can
@@ -39,7 +39,7 @@ issued by
 - To stop the services:
   - execute `./down.sh`
 - To start the services including the `docker-compose-dev.yml` (see chapter "Extend or override docker-compose" for more information)
-  - execute `./up-with-dev.sh` 
+  - execute `./up-with-dev.sh`
 - To stop the services including the `docker-compose-dev.yml`
   - execute `./down-with-dev.sh`
 - To execute any docker compose command use either
@@ -56,6 +56,18 @@ subscriptions. Groups are configured in `TOPIC` and `TOPIC_REPARSE_FILES` as
 `$share/<group>/<topic>` (escape `$` as `$$` in Compose). Client IDs include the
 container hostname, so each replica must have a distinct hostname.
 
+File-ingest and QC handlers explicitly enable manual acknowledgements.
+Their Compose settings use `MQTT_QOS=1` and `MQTT_CLEAN_SESSION=False`;
+the handler preserves these configured values.
+Successful jobs and explicitly invalid input are acknowledged; processing
+failures stay unacknowledged. The existing launcher retries the worker; if its
+retry limit is exhausted, it exits with failure so Docker can restart the
+container through `SERVICE_WORKER_RESTART_POLICY` (default: `on-failure`).
+Pending jobs are recovered when the same container/client ID reconnects.
+Recreating a container changes its hostname and does not preserve that identity.
+Another worker is not guaranteed to take over, and retries can repeat completed
+writes.
+
 From the orchestration repository root, build the shared worker image and scale
 individual services:
 
@@ -70,8 +82,8 @@ development override. Shared subscriptions do not guarantee completion order
 or exactly-once processing.
 
 The `mqtt-service-test` CI job checks shared delivery, unique client IDs,
-health checks, and container restarts. To run it locally using the existing
-worker image, with Docker running and `.env` configured:
+health checks, crashes, and connection-loss recovery. To run it locally using
+the existing worker image, with Docker running and `.env` configured:
 
 ```bash
 ./dc.sh up -d --wait --wait-timeout 300 mqtt-broker
@@ -141,7 +153,7 @@ docker-compose down --timeout 0 -v --remove-orphans && ./remove-all-data.sh
 
 All data is lost with this. Be careful!
 
-# Using SFTP and FTP for uploads 
+# Using SFTP and FTP for uploads
 
 The minio object storage provides SFTP and FTP services. Its automatically equipped with self signed TLS certs for FTP
 and a generated SSH host key. Please change the TLs certificates to some officially signed, you can take the same certs
@@ -157,7 +169,7 @@ With the [previously generated account](#3-create-a-thing) and the default setti
 lftp -p 40021 thedoors-057d8bba-40b3-11ec-a337-125e5a40a849@localhost -e "set ssl:ca-file ./data/minio/certs/minio-ftp.crt"
 ```
 
-In development mode with self signed certificate we have to define the CA. 
+In development mode with self signed certificate we have to define the CA.
 
 ## Testing SFTP service with `sftp`
 
@@ -177,9 +189,9 @@ When using in production it is recommended to use the `mosquitto.tls.conf` templ
 `MOSQUITTO_CONFIG` in your `.env` file) to enable encrypted connections by tls.
 
 When started the first time it generates a password database
-(`data/mosquitto/passwd/mosquitto.passwd`) with the credentials from the environment. Later 
+(`data/mosquitto/passwd/mosquitto.passwd`) with the credentials from the environment. Later
 changes of the password and user in env do not have any effect to the password file but will
-break the health check of the service. To change passwords or add users use the 
+break the health check of the service. To change passwords or add users use the
 `mosquitto_passwd` command from inside the container:
 
 ```bash
@@ -194,10 +206,10 @@ docker-compose run --rm mqtt-broker mosquitto_passwd /tmp/mosquitto/auth/mosquit
 
 ### Example for adding a new user and an acl to publish data
 
-1. Start the mqtt-broker service with `docker-compose up mqtt-broker` at least once the create 
+1. Start the mqtt-broker service with `docker-compose up mqtt-broker` at least once the create
    the initial `mosquitto.passwd` and `mosquitto.acl` files.
 2. Call ``docker-compose exec mqtt-broker bash -c $'echo `echo -n "MY_NEW_MQTT_USER:" && /mosquitto/pw -p "MY_NEW_MQTT_PASSWORD"` >> /tmp/mosquitto/auth/mosquitto.passwd'``
-   to add the new user with its password 
+   to add the new user with its password
 3. Restart the mqtt-broker service `docker-compose restart mqtt-broker`
 4. From now on you should be able to publish to the new users topic namespace:
    ```bash
@@ -208,7 +220,7 @@ docker-compose run --rm mqtt-broker mosquitto_passwd /tmp/mosquitto/auth/mosquit
 
 ### mosquitto_ctrl
 
-[mosquitto_ctrl](https://mosquitto.org/man/mosquitto_ctrl-1.html) seems to be a new API to 
+[mosquitto_ctrl](https://mosquitto.org/man/mosquitto_ctrl-1.html) seems to be a new API to
 configure the mosquitto server on runtime without to reload it when things change.
 
 ### Mosquitto auth plugins
@@ -243,7 +255,7 @@ def slug(self):
         '',
         '{shortname}_{uuid}'.format(shortname=self.name[0:30].lower(), uuid=self.uuid)
     )
-    
+
 # Or with minus chars at all but less space for the name
     def slug_with_minus(self):
         return re.sub(
@@ -280,7 +292,7 @@ server.
   - copy `docker-compose-dev.example.yml` and rename it to `docker-compose-dev.yml`
   - add your changes to `docker-compose-dev.yml`
   - note: changes to `docker-compose-dev.yml` are not added to version control
-- To run locally and override or extend the `docker-compose.yml` you can use the following command:  
+- To run locally and override or extend the `docker-compose.yml` you can use the following command:
   -  `docker compose -f docker-compose.yml -f docker-compose-dev.yml  up -d`
 
 ## Mount local repositories into services
@@ -289,7 +301,7 @@ If you use the workflow described above (without making changes to `docker-compo
 
 Please note that this will only work if you have the other TSM respositories in the same parent directory as tsm-orchestration, as shown below.
 
-``` 
+```
 TSM_DIRECTORY (can be any dir)
 ├── tsm-orchestration
 ├── tsm-dispatcher
@@ -302,9 +314,9 @@ TSM_DIRECTORY (can be any dir)
 
 ## Admin console
 
-- http://localhost:8081/admin/master/console/#/demo/ 
+- http://localhost:8081/admin/master/console/#/demo/
   - or: http://keycloak:8081/admin/master/console/#/demo/ (if you updated /etc/hosts)
-  - or: http://keycloak:KEYCLOAK_PORT/admin/master/console/#/demo/ || http://localhost:KEYCLOAK_PORT/admin/master/console/#/demo/ (if you changed the port to something other than 8081) 
+  - or: http://keycloak:KEYCLOAK_PORT/admin/master/console/#/demo/ || http://localhost:KEYCLOAK_PORT/admin/master/console/#/demo/ (if you changed the port to something other than 8081)
 - Credentials:
   - User: `admin`
   - Password: `admin`

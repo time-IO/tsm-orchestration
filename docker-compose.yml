@@ -811,8 +811,8 @@ services:
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
       MQTT_CLIENT_ID: file-ingest
-      MQTT_CLEAN_SESSION: "${MQTT_CLEAN_SESSION}"
-      MQTT_QOS: "${MQTT_QOS}"
+      MQTT_CLEAN_SESSION: "False"
+      MQTT_QOS: "1"
       TOPIC_DATA_PARSED: "${TOPIC_DATA_PARSED}"
       MINIO_SECURE: "${OBJECT_STORAGE_SECURE}"
       MINIO_URL: "${OBJECT_STORAGE_HOST}"
@@ -855,8 +855,8 @@ services:
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
       MQTT_CLIENT_ID: file-ingest-triggered
-      MQTT_CLEAN_SESSION: "${MQTT_CLEAN_SESSION}"
-      MQTT_QOS: "${MQTT_QOS}"
+      MQTT_CLEAN_SESSION: "False"
+      MQTT_QOS: "1"
       TOPIC_DATA_PARSED: "${TOPIC_DATA_PARSED}"
       MINIO_SECURE: "${OBJECT_STORAGE_SECURE}"
       MINIO_URL: "${OBJECT_STORAGE_HOST}"
@@ -898,8 +898,8 @@ services:
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
       MQTT_CLIENT_ID: worker-qaqc
-      MQTT_CLEAN_SESSION: "${MQTT_CLEAN_SESSION}"
-      MQTT_QOS: "${MQTT_QOS}"
+      MQTT_CLEAN_SESSION: "False"
+      MQTT_QOS: "1"
       TOPIC_QC_DONE: qaqc_done
       TOPIC_QC_DONE_QOS: "${MQTT_QOS}"
       DATABASE_DSN: "${DATABASE_ADMIN_DSN}"
@@ -934,8 +934,8 @@ services:
       MQTT_USER: "${MQTT_USER}"
       MQTT_PASSWORD: "${MQTT_PASSWORD}"
       MQTT_CLIENT_ID: worker-run-qc-triggered
-      MQTT_CLEAN_SESSION: "${MQTT_CLEAN_SESSION}"
-      MQTT_QOS: "${MQTT_QOS}"
+      MQTT_CLEAN_SESSION: "False"
+      MQTT_QOS: "1"
       TOPIC_QC_DONE: qaqc_done
       TOPIC_QC_DONE_QOS: "${MQTT_QOS}"
       DATABASE_DSN: "${DATABASE_ADMIN_DSN}"

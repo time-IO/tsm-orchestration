@@ -38,22 +38,40 @@ def run_probe():
                 mqtt_client_id=os.environ["MQTT_CLIENT_ID"],
                 mqtt_qos=int(os.environ["MQTT_QOS"]),
                 mqtt_clean_session=os.environ["MQTT_CLEAN_SESSION"].lower() == "true",
+                manual_ack=True,
             )
             self.pending_subscriptions = len(self.topics) + 1
 
-        def report(self, event, **data):
-            self.mqtt_client.publish(
-                os.environ["MQTT_TEST_RESULTS"],
-                json.dumps(
-                    dict(
-                        event=event,
-                        client_id=self.mqtt_client_id,
-                        hostname=socket.gethostname(),
-                        **data,
-                    )
-                ),
-                qos=1,
+        def report(self, event, synchronous=False, **data):
+            payload = json.dumps(
+                dict(
+                    event=event,
+                    client_id=self.mqtt_client_id,
+                    hostname=socket.gethostname(),
+                    **data,
+                )
             )
+            if synchronous:
+                # The work callback deliberately blocks. Report through another
+                # connection so the coordinator can interrupt an unfinished job.
+                from paho.mqtt.publish import single
+
+                single(
+                    os.environ["MQTT_TEST_RESULTS"],
+                    payload,
+                    qos=1,
+                    hostname=self.mqtt_host,
+                    port=self.mqtt_port,
+                    auth={"username": self.mqtt_user, "password": self.mqtt_password},
+                )
+            else:
+                self.mqtt_client.publish(
+                    os.environ["MQTT_TEST_RESULTS"], payload, qos=1
+                )
+
+        def on_connect(self, client, userdata, flags, rc):
+            self.session_present = bool(flags.get("session present"))
+            super().on_connect(client, userdata, flags, rc)
 
         def on_subscribe(self, client, userdata, mid, granted_qos):
             super().on_subscribe(client, userdata, mid, granted_qos)
@@ -62,7 +80,12 @@ def run_probe():
                 return
             self.pending_subscriptions -= 1
             if self.pending_subscriptions == 0:
-                self.report("ready")
+                self.report(
+                    "ready",
+                    session_present=self.session_present,
+                    qos=self.mqtt_qos,
+                    clean_session=self.mqtt_clean_session,
+                )
 
         def on_message(self, client, userdata, message):
             super().on_message(client, userdata, message)
@@ -70,6 +93,19 @@ def run_probe():
                 self.report("health", topic=message.topic)
 
         def act(self, content, message):
+            failure = content.get("failure")
+            marker = Path(f"/tmp/mqtt-recovery-test-{content['job']}")
+            if failure and not marker.exists():
+                marker.touch()
+                self.report("started", synchronous=True, job=content["job"])
+                if failure == "disconnect":
+                    self.mqtt_client.socket().shutdown(socket.SHUT_RDWR)
+                    raise ConnectionError(
+                        "Test: MQTT connection lost during processing"
+                    )
+                # The coordinator kills this process before it can ACK the job.
+                while True:
+                    time.sleep(0.1)
             self.report("processed", topic=message.topic, job=content["job"])
 
     probe = Probe()
@@ -132,6 +168,44 @@ def check_batch(client, events, topics, client_ids, label):
     assert_no_extra_reports(events)
 
 
+def check_recovery(client, events, topic, containers_by_id, ready, failure):
+    job = f"{failure}-{uuid.uuid4().hex}"
+    publish(client, topic, {"job": job, "failure": failure})
+    started = receive(events, 1)[0]
+    assert started["event"] == "started" and started["job"] == job, started
+    name = containers_by_id[started["client_id"]]
+    if failure == "crash":
+        subprocess.run(
+            ["docker", "kill", name], check=True, capture_output=True, timeout=30
+        )
+    exited = subprocess.run(
+        ["docker", "wait", name],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT,
+    )
+    assert exited.stdout.strip() == (
+        "137" if failure == "crash" else "1"
+    ), exited.stdout
+    subprocess.run(
+        ["docker", "start", name], check=True, capture_output=True, timeout=30
+    )
+
+    # Broker redelivery can precede the subscription acknowledgements on restart.
+    reports = receive(events, 2)
+    processed = [r for r in reports if r["event"] == "processed"]
+    resumed = [r for r in reports if r["event"] == "ready"]
+    assert len(processed) == len(resumed) == 1, reports
+    assert processed[0]["job"] == job and processed[0]["topic"] == topic, reports
+    assert processed[0]["client_id"] == started["client_id"], reports
+    assert resumed[0]["session_present"], reports
+    assert (resumed[0]["client_id"], resumed[0]["hostname"]) in {
+        (r["client_id"], r["hostname"]) for r in ready
+    }, reports
+    assert_no_extra_reports(events)
+
+
 def check_service(service, environment):
     namespace = f"ci/shared-subscriptions/{uuid.uuid4().hex}"
     configured_topics = [environment["TOPIC"]]
@@ -171,6 +245,7 @@ def check_service(service, environment):
     client.on_subscribe = on_subscribe
     client.on_message = on_message
     containers = []
+    containers_by_id = {}
     try:
         client.connect(os.environ.get("MQTT_SERVICE_TEST_HOST", "docker"), 1883)
         client.loop_start()
@@ -183,7 +258,6 @@ def check_service(service, environment):
             compose(
                 "run",
                 "--detach",
-                "--rm",
                 "--no-deps",
                 "--name",
                 name,
@@ -200,9 +274,19 @@ def check_service(service, environment):
                 Path(__file__).read_text(),
                 "--probe",
             )
+            # Failure tests explicitly restart the same container after verifying
+            # its exit status; the service's restart policy must not race them.
+            subprocess.run(
+                ["docker", "update", "--restart=no", name],
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
             report = receive(events, 1)[0]
             assert report["event"] == "ready", report
             ready.append(report)
+            assert report["qos"] == 1 and not report["clean_session"], report
+            containers_by_id[report["client_id"]] = name
             if i == 0:
                 # The same shared topic also works before adding a second replica.
                 check_batch(client, events, topics, {report["client_id"]}, "single")
@@ -235,9 +319,17 @@ def check_service(service, environment):
         )
         restarted = receive(events, 1)[0]
         assert restarted["event"] == "ready", restarted
-        assert restarted in ready, (restarted, ready)
+        assert restarted["session_present"], restarted
+        assert (restarted["client_id"], restarted["hostname"]) in {
+            (r["client_id"], r["hostname"]) for r in ready
+        }, restarted
         check_batch(client, events, topics, ids, "restarted")
-        print(f"{service}: distinct IDs, shared work, health checks and restart OK")
+        for failure in ["crash", "disconnect"]:
+            check_recovery(client, events, topics[0], containers_by_id, ready, failure)
+        check_batch(client, events, topics, ids, "recovered")
+        print(
+            f"{service}: shared work, stable IDs, crash and connection-loss recovery OK"
+        )
     finally:
         client.disconnect()
         client.loop_stop()

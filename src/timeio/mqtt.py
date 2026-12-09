@@ -44,9 +44,11 @@ class AbstractHandler(ABC):
         mqtt_client_id: str,
         mqtt_qos: int,
         mqtt_clean_session: bool,
+        manual_ack: bool = False,
     ):
         if not isinstance(topics, list) or not topics or not all(topics):
             raise ValueError(f"non-empty list of MQTT topics required, got {topics!r}")
+        self.manual_ack = manual_ack
         if any(topic.startswith("$share/") for topic in topics):
             # Docker gives each replica its own hostname. Keep this identity stable
             # across reconnects and container restarts, including publisher clients.
@@ -63,6 +65,7 @@ class AbstractHandler(ABC):
         self.mqtt_client = mqtt.Client(
             client_id=mqtt_client_id,
             clean_session=self.mqtt_clean_session,
+            manual_ack=self.manual_ack,
         )
         self.mqtt_client.suppress_exceptions = False
         self.mqtt_client.username_pw_set(self.mqtt_user, self.mqtt_password)
@@ -83,6 +86,15 @@ class AbstractHandler(ABC):
         self._st = threading.Thread(target=self._healthcheck_sender, daemon=True)
         self._wt = threading.Thread(target=self._healthcheck_watcher, daemon=True)
         self._mid_to_topic = {}
+
+    def _acknowledge(self, message: MQTTMessage):
+        if self.manual_ack and message.qos > 0:
+            result = self.mqtt_client.ack(message.mid, message.qos)
+            if result != mqtt.MQTT_ERR_SUCCESS:
+                # Results may already be stored. Retry with the same client ID;
+                # the broker will redeliver if it did not receive our ACK.
+                logger.error("MQTT acknowledgement failed: %s", result)
+                sys.exit(1)
 
     def run_loop(self) -> typing.NoReturn:
         logger.info("Setup ok, starting listening loop, healtcheck sender and watcher")
@@ -119,6 +131,7 @@ class AbstractHandler(ABC):
         self._last_message = time.time()
         if message.topic == self._healthcheck_topic:
             logger.debug(f"Ping received.")
+            self._acknowledge(message)
             return
 
         logger.info(
@@ -141,6 +154,7 @@ class AbstractHandler(ABC):
                 f"{traceback.format_exc()}"
                 f"======================== USER ERROR ========================\n",
             )
+            self._acknowledge(message)
             return
         except Exception:
             logger.critical(
@@ -166,6 +180,8 @@ class AbstractHandler(ABC):
                 f"{traceback.format_exc()}"
                 f"======================== USER ERROR ========================\n",
             )
+            # Explicitly discard invalid jobs instead of retrying them forever.
+            self._acknowledge(message)
             return
         except (DataNotFoundError, NoDataWarning):
             logger.error(
@@ -175,6 +191,7 @@ class AbstractHandler(ABC):
                 f"{traceback.format_exc()}"
                 f"======================== DATA ERROR ========================\n",
             )
+            self._acknowledge(message)
             return
 
         except ProcessingError:
@@ -185,6 +202,8 @@ class AbstractHandler(ABC):
                 f"{traceback.format_exc()}"
                 f"===================== PROCESSING ERROR ========================\n",
             )
+            if self.manual_ack:
+                sys.exit(1)
             return
 
         except Exception:
@@ -199,6 +218,7 @@ class AbstractHandler(ABC):
             # the exception again (with unnecessary clutter)
             sys.exit(1)
 
+        self._acknowledge(message)
         logger.info(
             f"\n===================== PROCESSING DONE ======================\n"
             f"Status: Success  (Message was processed successfully)\n"

@@ -44,6 +44,7 @@ class ParserJobHandler(AbstractHandler):
             mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
             mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
             mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
+            manual_ack=True,
         )
         self.reparse_topic = get_topic_filter(reparse_topic) if reparse_topic else None
         self.minio = Minio(

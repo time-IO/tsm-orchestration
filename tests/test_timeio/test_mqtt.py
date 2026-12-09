@@ -160,6 +160,12 @@ def test_without_shared_topics_client_identity_is_unchanged():
     assert handler.mqtt_client._client_id == b"cid"
 
 
+def test_shared_topic_does_not_enable_manual_ack_by_default():
+    handler = RecordingHandler(["$share/workers/test/topic"])
+    assert handler.manual_ack is False
+    assert handler.mqtt_client._manual_ack is False
+
+
 def test_mixed_topics_detect_shared_subscription_and_preserve_ordinary_topic(
     monkeypatch,
 ):

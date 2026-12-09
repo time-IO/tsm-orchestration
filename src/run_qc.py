@@ -38,6 +38,7 @@ class QcHandler(AbstractHandler):
             mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
             mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
             mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
+            manual_ack=True,
         )
         self.publish_topic = get_envvar("TOPIC_QC_DONE")
         self.publish_qos = get_envvar("TOPIC_QC_DONE_QOS", cast_to=int)
