@@ -13,7 +13,18 @@ When adding a changelog entry, ensure the following:
 ## [Unreleased]
 
 ### Fixed
+- TrueLog100-Parser handles header lines ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/836))
+- Incorrect error message when creating a datastream for required target property of a QC function ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/845))
+- The external SFTP sync worker no longer crashes on things with password login or a missing raw data bucket; the error is written to the thing's journal ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/847))
 - Timestamp formats now accept `%z` as a valid token ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/846))
+
+### Changed
+- The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
+- More consistent labels for external APIs across the Data Source Management ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/840))
+- changed DateTimePicker; updated modal for triggering qc setting ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/837))
+
+### Added
+- QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
 
 ## [2026-11-27]
 

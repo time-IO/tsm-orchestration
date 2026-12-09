@@ -71,8 +71,8 @@ const api_type = defineModel<string | undefined>('api_type', { default: undefine
 const permission_group_id = defineModel<number | undefined>('permission_group_id', {
   default: undefined,
 });
-const date_from = defineModel<string | undefined>('date_from', { default: undefined });
-const date_to = defineModel<string | undefined>('date_to', { default: undefined });
+const date_from = defineModel<string | undefined | null>('date_from', { default: undefined });
+const date_to = defineModel<string | undefined | null>('date_to', { default: undefined });
 
 const emit = defineEmits(['applyFilters']);
 
@@ -85,8 +85,8 @@ function resetFilters() {
   uuid.value = undefined;
   api_type.value = undefined;
   permission_group_id.value = undefined;
-  date_from.value = undefined;
-  date_to.value = undefined;
+  date_from.value = null;
+  date_to.value = null;
   emit('applyFilters');
 }
 function trimUuid() {

@@ -197,13 +197,14 @@ describe('ParserFilter', () => {
   });
 
   describe('clear filter', () => {
-    it('resets every model to undefined and emits applyFilters once', async () => {
+    it('resets dates to null and other models to undefined and emits applyFilters once', async () => {
       const wrapper = mountParserFilter(FILLED);
 
       await getBtn(wrapper, 'Clear filter').trigger('click');
 
       for (const model of MODELS) {
-        expect(wrapper.emitted(`update:${model}`), model).toEqual([[undefined]]);
+        const clearedValue = model === 'date_from' || model === 'date_to' ? null : undefined;
+        expect(wrapper.emitted(`update:${model}`), model).toEqual([[clearedValue]]);
       }
       expect(wrapper.emitted('applyFilters')).toHaveLength(1);
     });
@@ -218,8 +219,8 @@ describe('ParserFilter', () => {
       expect(nativeValue(findInput(wrapper, 'Filter by UUID'))).toBe('');
       expect(wrapper.findComponent(PermissionGroupSelectStub).props('modelValue')).toBeUndefined();
       expect(wrapper.findComponent(ParserTypeSelectStub).props('modelValue')).toBeUndefined();
-      expect(getDatePicker(wrapper, 'Created at from').props('modelValue')).toBeUndefined();
-      expect(getDatePicker(wrapper, 'Created at to').props('modelValue')).toBeUndefined();
+      expect(getDatePicker(wrapper, 'Created at from').props('modelValue')).toBeNull();
+      expect(getDatePicker(wrapper, 'Created at to').props('modelValue')).toBeNull();
     });
 
     it('still emits applyFilters when no filter is set', async () => {
