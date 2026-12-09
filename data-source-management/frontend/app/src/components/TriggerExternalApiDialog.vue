@@ -29,7 +29,7 @@
         </div>
         <div class="row">
           <div class="col-md-auto">
-            <date-time-picker v-model="endDate" />
+            <date-time-picker v-model="endDate" label="Select end date" />
           </div>
         </div>
       </q-card-section>

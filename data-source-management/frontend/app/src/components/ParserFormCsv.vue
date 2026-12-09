@@ -112,7 +112,7 @@
                       :rules="[rules.REQUIRED, rules.TIMESTAMP_FORMAT]"
                     >
                       <template v-slot:append>
-                        <q-btn round flat icon="help_outline" @click="showDocs">
+                        <q-btn round flat icon="help_outline" @click="showTimestampDocs()">
                           <q-tooltip>
                             View Pandas Docs for information on available formatting strings
                           </q-tooltip>
@@ -254,6 +254,7 @@ import ParserValidateCsv from '@/components/ParserValidateCsv.vue';
 import { QForm } from 'quasar';
 import { parseJsonField, toNullableNumber } from '@/utils/string_utils';
 import type { CsvParserFormData } from '@/utils/parser_csv_utils';
+import { showTimestampDocs } from '@/utils/parser_utils';
 
 const {
   title,
@@ -345,10 +346,6 @@ function addCommentCharacter() {
 function removeCommentCharacter(index: number) {
   formData.value.comment.splice(index, 1);
 }
-
-const showDocs = () => {
-  window.open('https://pandas.pydata.org/docs/reference/api/pandas.Period.strftime.html', '_blank');
-};
 
 function trimHeadlines(value: string | number | null) {
   formData.value.headlines_to_exclude = String(value ?? '').trim();
