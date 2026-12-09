@@ -64,4 +64,5 @@ export const allowedTimestampTokens: string[] = [
   '%y',
   '%Y',
   '%Z',
+  '%z',
 ];
