@@ -134,10 +134,3 @@ def seed_defaults(conn: psycopg.Connection) -> list[str]:
                 insert_job(conn, job_type, expression, 0, params, note="default")
                 inserted.append(job_type)
     return inserted
-
-
-# TODO(cron-legacy): remove after the initial import
-def tables_id(conn: psycopg.Connection) -> str:
-    """Changes when the cron tables are recreated (Alembic downgrade + upgrade)."""
-    row = conn.execute(f"SELECT '{SCHEMA}.ingest_schedule'::regclass::oid").fetchone()
-    return str(row[0])

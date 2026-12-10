@@ -247,19 +247,16 @@ def _imported_marker(path: Path) -> Path:
     return path.with_name(path.name + IMPORTED_SUFFIX)
 
 
-def is_imported(path: Path, tables_id: str) -> bool:
-    """True if `path` was imported into the current tables (see `db.tables_id`)."""
-    try:
-        return _imported_marker(path).read_text().strip() == tables_id
-    except FileNotFoundError:
-        return False
+def is_imported(path: Path) -> bool:
+    """True if `path` was imported before; delete the marker to import again."""
+    return _imported_marker(path).exists()
 
 
-def mark_imported(path: Path, tables_id: str) -> None:
+def mark_imported(path: Path) -> None:
     """Write the marker next to `path`. Raises OSError."""
     marker = _imported_marker(path)
     tmp = marker.with_name(marker.name + ".tmp")
-    tmp.write_text(tables_id + "\n")
+    tmp.write_text("imported\n")
     tmp.replace(marker)
 
 

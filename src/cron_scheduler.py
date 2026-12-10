@@ -58,11 +58,10 @@ class Scheduler:
     def _import_once(self, conn: psycopg.Connection) -> None:
         """Back up, import and mark the legacy crontab; only until the first success."""
         if self.legacy.is_file():
-            tables_id = db.tables_id(conn)
-            if not legacy.is_imported(self.legacy, tables_id):
+            if not legacy.is_imported(self.legacy):
                 legacy.backup_legacy(self.legacy)
                 summary = legacy.import_legacy(conn, self.legacy.read_text())
-                legacy.mark_imported(self.legacy, tables_id)
+                legacy.mark_imported(self.legacy)
                 logger.info(f"imported legacy crontab {self.legacy}: {summary}")
         self.migration_done = True
 

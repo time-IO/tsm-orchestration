@@ -176,11 +176,9 @@ def test_import_rolls_back_on_error():
 def test_imported_marker(tmp_path):
     src = tmp_path / "crontab.txt"
     src.write_text("x\n")
-    assert not legacy.is_imported(src, "41")
-    legacy.mark_imported(src, "41")
-    assert legacy.is_imported(src, "41")
-    # recreated tables (downgrade + upgrade) get a new id and re-import
-    assert not legacy.is_imported(src, "42")
+    assert not legacy.is_imported(src)
+    legacy.mark_imported(src)
+    assert legacy.is_imported(src)
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "crontab.txt",
         "crontab.txt.imported",
