@@ -153,7 +153,7 @@ def test_recreated_tables_reimport_on_restart(scheduler, fake_db):
     fake_db.imported, fake_db.tables_id = False, "2"
     scheduler.update()
     assert not fake_db.imported
-    scheduler.legacy_done = False
+    scheduler.migration_done = False
     scheduler.update()
     assert fake_db.imported and legacy.is_imported(scheduler.legacy, "2")
 
@@ -171,10 +171,10 @@ def test_db_down_defers_import(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     fake_db.down = psycopg.OperationalError("down")
     assert not scheduler.update()
-    assert not scheduler.legacy_done
+    assert not scheduler.migration_done
     fake_db.down = None
     scheduler.update()
-    assert fake_db.imported and scheduler.legacy_done
+    assert fake_db.imported and scheduler.migration_done
 
 
 # TODO(cron-legacy)

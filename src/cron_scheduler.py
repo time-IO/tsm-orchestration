@@ -47,7 +47,7 @@ class Scheduler:
         self.path = self.dir / "crontab.txt"
         self.heartbeat = self.dir / ".heartbeat"
         self.legacy = Path(legacy_path)  # TODO(cron-legacy): and the legacy_path arg
-        self.legacy_done = False  # TODO(cron-legacy)
+        self.migration_done = False  # TODO(cron-legacy)
         self.poll = poll
         self.proc: subprocess.Popen | None = None
         self.last_hash: str | None = None
@@ -64,7 +64,7 @@ class Scheduler:
                 summary = legacy.import_legacy(conn, self.legacy.read_text())
                 legacy.mark_imported(self.legacy, tables_id)
                 logger.info(f"imported legacy crontab {self.legacy}: {summary}")
-        self.legacy_done = True
+        self.migration_done = True
 
     def _render(self, schedules, job_rows) -> str:
         skips: list[str] = []
@@ -79,7 +79,7 @@ class Scheduler:
         """Return the crontab supercronic should run."""
         with db.connect(self.dsn) as conn:
             # TODO(cron-legacy): remove after the initial import
-            if not self.legacy_done:
+            if not self.migration_done:
                 self._import_once(conn)
             if seeded := db.seed_defaults(conn):
                 logger.info(f"seeded default jobs: {', '.join(seeded)}")
