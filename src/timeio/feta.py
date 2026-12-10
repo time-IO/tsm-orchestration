@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import atexit
 import warnings
-from collections import defaultdict
 from typing import Any, TypedDict
 
 try:
@@ -759,7 +758,7 @@ class QAQCTest(Base):
 
         return deployment_link | datastream_metadata
 
-    def _get_new_stream(self, stream, known_things: list[dict]):
+    def _get_new_stream(self, stream):
         # STA Things (SMS configurations) can be linked to several time.IO things
         things = self._fetchall(
             self._conn,
@@ -779,8 +778,6 @@ class QAQCTest(Base):
             raise ValueError(
                 f"STA Thing with id {stream['sta_thing_id']} does not exist"
             )
-        if known_things:
-            things = [t for t in things if t in known_things]
         if len(things) > 1:
             # first linked thing until targets can select their thing explicitly
             uuids = ", ".join(str(t["thing_uuid"]) for t in things)
@@ -798,7 +795,8 @@ class QAQCTest(Base):
         }
 
     def get_streams(self) -> list[QcStreamT]:
-        streams = []
+        context_window = self._parse_context_window(self.qaqc.context_window)
+        out = []
         for stream_info in self.streams:
             for i in stream_info["input"]["value"]:
                 stream = {
@@ -807,30 +805,11 @@ class QAQCTest(Base):
                     "alias": i["alias"],
                     "arg_name": stream_info["name"],
                 }
-                meta = None
-                if stream["sta_stream_id"] is not None:
+                if stream["sta_stream_id"] is None:
+                    meta = self._get_new_stream(stream)
+                else:
                     meta = self._get_existing_stream(stream)
-                streams.append((stream, meta))
-        if not streams:
-            return []
-
-        # new datastreams go to the thing their function's existing datastreams use
-        known_things = defaultdict(list)
-        for stream, meta in streams:
-            if meta is None:
-                continue
-            thing = {"schema": meta["schema"], "thing_uuid": meta["thing_uuid"]}
-            if thing not in known_things[stream["sta_thing_id"]]:
-                known_things[stream["sta_thing_id"]].append(thing)
-
-        context_window = self._parse_context_window(self.qaqc.context_window)
-        out = []
-        for stream, meta in streams:
-            if meta is None:
-                meta = self._get_new_stream(
-                    stream, known_things[stream["sta_thing_id"]]
-                )
-            out.append(stream | meta | {"context_window": context_window})
+                out.append(stream | meta | {"context_window": context_window})
         return out
 
 

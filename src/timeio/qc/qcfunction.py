@@ -143,20 +143,12 @@ def get_qc_functions(qc_settings: list[feta.QAQC]) -> list[QcFunction]:
     """
     out = []
     rename_map = {"arg_name": "key", "begin_date": "start_date"}
-    new_stream_things = {}
     for setting in qc_settings:
         for func in setting.get_functions():
             streams = [
                 QcFunctionStream(**{rename_map.get(k, k): v for k, v in stream.items()})
                 for stream in func.get_streams()
             ]
-            # a new alias resolved per function may differ; first resolution wins
-            for s in streams:
-                if s.sta_stream_id is not None:
-                    continue
-                key = (s.sms_configuration_id, s.alias)
-                thing = new_stream_things.setdefault(key, (s.db_schema, s.thing_uuid))
-                s.db_schema, s.thing_uuid = thing
 
             qctest = QcFunction(
                 name=func.name,

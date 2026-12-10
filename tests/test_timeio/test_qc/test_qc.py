@@ -574,8 +574,7 @@ def second_thing(function_streams):
     conn.execute("INSERT INTO source.datastream VALUES (303, 'forecast', 0)")
 
 
-def test_new_target_uses_thing_of_function_field(function_streams, second_thing):
-    # 'another-thing' is linked last, so this also guards against the fallback
+def test_new_target_ignores_thing_of_function_field(function_streams, second_thing):
     qc_test, _, args = function_streams
     args += [
         stream_arg("field", 99, 2, "input"),
@@ -583,7 +582,7 @@ def test_new_target_uses_thing_of_function_field(function_streams, second_thing)
     ]
     field, target = qc_test.get_streams()
     assert field["thing_uuid"] == "another-thing"
-    assert target["thing_uuid"] == "another-thing"
+    assert target["thing_uuid"] == "selected-thing"
     assert target["schema"] == "source"
     assert target["position"] == "result"
     assert target["datastream_id"] is None
@@ -603,19 +602,6 @@ def test_new_target_without_field_on_ambiguous_thing_uses_first_linked(
     assert "links to multiple things" in caplog.text
 
 
-def test_new_target_with_fields_on_different_things_uses_first_linked(
-    function_streams, second_thing
-):
-    qc_test, _, args = function_streams
-    args += [
-        stream_arg("field", 99, 2, "forecast"),
-        stream_arg("field", 27, 2, "sensor"),
-        stream_arg("target", None, 2, "result"),
-    ]
-    *_, target = qc_test.get_streams()
-    assert target["thing_uuid"] == "selected-thing"
-
-
 def test_new_target_on_single_thing_configuration(function_streams):
     qc_test, _, args = function_streams
     args.append(stream_arg("target", None, 2, "result"))
@@ -628,44 +614,6 @@ def test_new_target_on_unknown_configuration_fails(function_streams):
     args.append(stream_arg("target", None, 3, "result"))
     with pytest.raises(ValueError, match="STA Thing with id 3 does not exist"):
         qc_test.get_streams()
-
-
-def test_new_alias_gets_one_thing_across_functions():
-    def stream(key, alias, stream_id, thing_uuid):
-        return {
-            "arg_name": key,
-            "alias": alias,
-            "sta_thing_id": 2,
-            "sta_stream_id": stream_id,
-            "mutable": stream_id is None,
-            "position": alias,
-            "schema": "source",
-            "datastream_id": stream_id,
-            "thing_uuid": thing_uuid,
-            "context_window": pd.Timedelta(0),
-            "begin_date": None,
-            "end_date": None,
-        }
-
-    def function(name, field_id, thing_uuid):
-        func = Mock(function="copyField", args={})
-        func.name = name
-        func.get_streams.return_value = [
-            stream("field", f"in{field_id}", field_id, thing_uuid),
-            stream("target", "result", None, thing_uuid),
-        ]
-        return func
-
-    setting = Mock()
-    setting.name = "setting"
-    setting.get_functions.return_value = [
-        function("sensor", 27, "selected-thing"),
-        function("forecast", 99, "another-thing"),
-    ]
-    funcs = get_qc_functions([setting])
-    assert [f.targets[0].thing_uuid for f in funcs] == ["selected-thing"] * 2
-    merged = merge_qc_streams([s for f in funcs for s in f.streams])
-    assert {s.alias: s.thing_uuid for s in merged}["result"] == "selected-thing"
 
 
 @pytest.mark.parametrize(
