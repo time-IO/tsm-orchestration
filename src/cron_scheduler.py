@@ -47,6 +47,7 @@ class Scheduler:
         self.path = self.dir / "crontab.txt"
         self.heartbeat = self.dir / ".heartbeat"
         self.legacy = Path(legacy_path)  # TODO(cron-legacy): and the legacy_path arg
+        self.legacy_done = False  # TODO(cron-legacy)
         self.poll = poll
         self.proc: subprocess.Popen | None = None
         self.last_hash: str | None = None
@@ -54,12 +55,16 @@ class Scheduler:
         self._last_skips: frozenset[str] = frozenset()
 
     # TODO(cron-legacy): remove after the initial import
-    def _import(self, conn: psycopg.Connection, tables_id: str) -> None:
-        """Back up, import and mark the legacy crontab."""
-        legacy.backup_legacy(self.legacy)
-        summary = legacy.import_legacy(conn, self.legacy.read_text())
-        legacy.mark_imported(self.legacy, tables_id)
-        logger.info(f"imported legacy crontab {self.legacy}: {summary}")
+    def _import_once(self, conn: psycopg.Connection) -> None:
+        """Back up, import and mark the legacy crontab; only until the first success."""
+        if self.legacy.is_file():
+            tables_id = db.tables_id(conn)
+            if not legacy.is_imported(self.legacy, tables_id):
+                legacy.backup_legacy(self.legacy)
+                summary = legacy.import_legacy(conn, self.legacy.read_text())
+                legacy.mark_imported(self.legacy, tables_id)
+                logger.info(f"imported legacy crontab {self.legacy}: {summary}")
+        self.legacy_done = True
 
     def _render(self, schedules, job_rows) -> str:
         skips: list[str] = []
@@ -74,10 +79,8 @@ class Scheduler:
         """Return the crontab supercronic should run."""
         with db.connect(self.dsn) as conn:
             # TODO(cron-legacy): remove after the initial import
-            if self.legacy.is_file():
-                tables_id = db.tables_id(conn)
-                if not legacy.is_imported(self.legacy, tables_id):
-                    self._import(conn, tables_id)
+            if not self.legacy_done:
+                self._import_once(conn)
             if seeded := db.seed_defaults(conn):
                 logger.info(f"seeded default jobs: {', '.join(seeded)}")
             with conn.transaction():
@@ -127,6 +130,8 @@ class Scheduler:
             self.last_hash = _digest(self.path.read_text())
         try:
             self.update()
+        except legacy.ImportBlocked:  # TODO(cron-legacy): fatal at startup
+            raise
         except Exception:
             logger.exception("initial crontab update failed")
         if not self.path.is_file():
@@ -152,6 +157,8 @@ class Scheduler:
                 return self.proc.returncode
             try:
                 self.update()
+            except legacy.ImportBlocked:  # TODO(cron-legacy): import still pending
+                raise
             except Exception:
                 logger.exception("crontab update failed")
             self.heartbeat.touch()

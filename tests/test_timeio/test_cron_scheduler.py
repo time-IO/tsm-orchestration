@@ -147,12 +147,43 @@ def test_import_writes_marker_and_runs_once(scheduler, fake_db):
 
 
 # TODO(cron-legacy)
-def test_recreated_tables_reimport(scheduler, fake_db):
+def test_recreated_tables_reimport_on_restart(scheduler, fake_db):
     scheduler.legacy.write_text(LEGACY)
     scheduler.update()
     fake_db.imported, fake_db.tables_id = False, "2"
     scheduler.update()
+    assert not fake_db.imported
+    scheduler.legacy_done = False
+    scheduler.update()
     assert fake_db.imported and legacy.is_imported(scheduler.legacy, "2")
+
+
+# TODO(cron-legacy)
+def test_legacy_file_appearing_later_is_ignored(scheduler, fake_db):
+    scheduler.update()
+    scheduler.legacy.write_text(LEGACY)
+    scheduler.update()
+    assert not fake_db.imported
+
+
+# TODO(cron-legacy)
+def test_db_down_defers_import(scheduler, fake_db):
+    scheduler.legacy.write_text(LEGACY)
+    fake_db.down = psycopg.OperationalError("down")
+    assert not scheduler.update()
+    assert not scheduler.legacy_done
+    fake_db.down = None
+    scheduler.update()
+    assert fake_db.imported and scheduler.legacy_done
+
+
+# TODO(cron-legacy)
+def test_import_blocked_is_fatal_at_start(scheduler, fake_db):
+    scheduler.legacy.write_text(LEGACY)
+    fake_db.import_error = legacy.ImportBlocked("active unknown line")
+    with pytest.raises(legacy.ImportBlocked):
+        scheduler.start()
+    assert scheduler.proc is not None and not scheduler.proc.method_calls
 
 
 def test_unchanged_hash_no_reload(scheduler, fake_db):
