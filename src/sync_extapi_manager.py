@@ -104,6 +104,7 @@ class SyncExtApiManager(AbstractHandler):
                     "end_date": content["datetime_to"],
                 }
             ),
+            qos=self.mqtt_qos,
         )
         journal.info(
             f"Successfully inserted {len(obs)} "
