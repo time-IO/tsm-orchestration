@@ -151,14 +151,15 @@ class SaQCWrapper:
         # appending to an empty Datastream. If this issue is solved in SaQC we
         # should remove this block.
         # https://git.ufz.de/rdm-software/saqc/-/work_items/546
-        empty_targets = [
+        # Fields too: empty streams have no datetime index, so e.g. resampling fails.
+        empty_streams = [
             t
-            for t in func.target_names
+            for t in dict.fromkeys(func.field_names + func.target_names)
             if t in self._qc.columns and self._qc.data[t].empty
         ]
-        if empty_targets:
+        if empty_streams:
             logger.warning(
-                f"skipping '{func.func_name}' as it is targeting the empty datastream(s) {empty_targets}"
+                f"skipping '{func.func_name}' as it is targeting the empty datastream(s) {empty_streams}"
             )
             return
 

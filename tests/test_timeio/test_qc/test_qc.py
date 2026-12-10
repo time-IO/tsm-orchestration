@@ -288,6 +288,30 @@ def test_processing_function_execution(func, data_in, data_out):
         assert (qc.data[stream]["data"] == data).all()
 
 
+@pytest.mark.parametrize(
+    "func",
+    [
+        QcFunction(
+            "TEST",
+            func_name="processGeneric",
+            fields=[T1S33],
+            targets=[NEW],
+            params={
+                "function": "T1S33.resample('1h', label='right', closed='right').mean()"
+            },
+        ),
+        QcFunction(
+            "TEST", func_name="flagRange", fields=[T1S33], params={"min": 0, "max": 1}
+        ),
+    ],
+)
+def test_function_on_empty_field_is_skipped(func):
+    # read_stream_data returns this frame for a stream without data in the window
+    qc = SaQCWrapper({T1S33: pd.DataFrame(columns=["data", "quality"])})
+    qc.execute(func)
+    assert NEW.alias not in qc._qc.columns
+
+
 def test_mutable_stream_overwrite(mock_dbapi):
     # 1. create a mutable datastream
     func = QcFunction(
