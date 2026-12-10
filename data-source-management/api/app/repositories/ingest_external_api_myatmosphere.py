@@ -15,6 +15,7 @@ from models.filters import IngestExternalApiFilter
 from sorting import apply_sort_list
 from fastapi_filters.ext.sqlalchemy import apply_filters
 
+from services.ingest_schedule import upsert_ingest_schedule
 from validation import RepositoryValidator
 
 
@@ -119,6 +120,7 @@ class IngestExternalApiMyAtmosphereRepository:
 
             self.session.add(ingest_external_api_myat)
 
+            self.session.add(upsert_ingest_schedule(ingest, ingest_external_api))
             self.session.commit()
 
             return ingest_external_api_myat
@@ -184,6 +186,7 @@ class IngestExternalApiMyAtmosphereRepository:
             self.session.add(ingest)
             self.session.add(ext_api)
             self.session.add(entity)
+            self.session.add(upsert_ingest_schedule(ingest, ext_api))
             self.session.commit()
             self.session.refresh(ingest)
             self.session.refresh(ext_api)

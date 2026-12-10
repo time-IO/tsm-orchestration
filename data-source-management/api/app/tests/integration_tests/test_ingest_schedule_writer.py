@@ -13,6 +13,7 @@ from timeio.cron.schedule import get_current_interval
 
 from .test_ingest_external_api_bosch import _bosch_payload
 from .test_ingest_external_api_dwd import _dwd_payload
+from .test_ingest_external_api_myatmosphere import _myatmosphere_payload
 from .test_ingest_external_api_neutron_monitor import _nm_payload, nm_station
 from .test_ingest_external_api_sensoto import _sensoto_payload
 from .test_ingest_external_api_the_things_network import _ttn_payload
@@ -28,6 +29,7 @@ PATHS = {
     "external-sftp": _sftp_payload,
     "external-api/bosch": _bosch_payload,
     "external-api/dwd": _dwd_payload,
+    "external-api/myatmosphere": _myatmosphere_payload,
     "external-api/neutron-monitor": _nm_payload,
     "external-api/sensoto": _sensoto_payload,
     "external-api/the-things-network": _ttn_payload,
