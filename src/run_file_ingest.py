@@ -10,11 +10,11 @@ import warnings
 from minio import Minio, S3Error
 from minio.commonconfig import Tags
 
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.common import get_envvar
 from timeio.errors import UserInputError, ParsingError, ParsingWarning, EmptyDataError
 from timeio.feta import Thing, FileParser, ObjectNotFound
 from timeio.journaling import Journal
-from timeio.mqtt import AbstractHandler, MQTTMessage
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
 from timeio.parser import get_parser
 from timeio.databases import DBapi
 from timeio.reparse import make_publisher, reparse_files
@@ -33,17 +33,8 @@ class ParserJobHandler(AbstractHandler):
 
     def __init__(self):
         reparse_topic = get_envvar("TOPIC_REPARSE_FILES", default=None)
-        topics = get_envvar_as_list("TOPIC") + (
-            [reparse_topic] if reparse_topic else []
-        )
         super().__init__(
-            topics=topics,
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
+            **mqtt_settings_from_env([reparse_topic] if reparse_topic else [])
         )
         self.reparse_topic = reparse_topic
         self.minio = Minio(
@@ -301,5 +292,4 @@ class ParserJobHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    ParserJobHandler().run_loop()
+    ParserJobHandler.main()

@@ -8,12 +8,14 @@ import threading
 import time
 import traceback
 import typing
+from collections.abc import Iterable
 from abc import ABC, abstractmethod
 
 import paho.mqtt.publish
 import paho.mqtt.client as mqtt
 from paho.mqtt.client import MQTTMessage
 
+from timeio.common import get_envvar, get_envvar_as_list, setup_logging
 from timeio.errors import (
     UserInputError,
     DataNotFoundError,
@@ -23,6 +25,19 @@ from timeio.errors import (
 )
 
 logger = logging.getLogger("mqtt-handler")
+
+
+def mqtt_settings_from_env(extra_topics: Iterable[str] = ()) -> dict:
+    """Kwargs for AbstractHandler.__init__ read from the worker env."""
+    return dict(
+        topics=get_envvar_as_list("TOPIC") + list(extra_topics),
+        mqtt_broker=get_envvar("MQTT_BROKER"),
+        mqtt_user=get_envvar("MQTT_USER"),
+        mqtt_password=get_envvar("MQTT_PASSWORD"),
+        mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
+        mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
+        mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
+    )
 
 
 class AbstractHandler(ABC):
@@ -70,6 +85,11 @@ class AbstractHandler(ABC):
         self._st = threading.Thread(target=self._healthcheck_sender, daemon=True)
         self._wt = threading.Thread(target=self._healthcheck_watcher, daemon=True)
         self._mid_to_topic = {}
+
+    @classmethod
+    def main(cls) -> typing.NoReturn:
+        setup_logging(get_envvar("LOG_LEVEL", "INFO"))
+        cls().run_loop()
 
     def run_loop(self) -> typing.NoReturn:
         logger.info("Setup ok, starting listening loop, healtcheck sender and watcher")
