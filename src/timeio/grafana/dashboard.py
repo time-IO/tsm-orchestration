@@ -6,10 +6,10 @@ from timeio.grafana.typehints import DatasourceT, FolderT
 from typing import TYPE_CHECKING
 
 from timeio.grafana.utils import _exists
-from timeio.thing import Thing
 from timeio.grafana.utils import logger
 
 if TYPE_CHECKING:
+    from timeio.feta import Thing
     from timeio.grafana.api import TimeioGrafanaApi
 
 
@@ -151,7 +151,7 @@ class GrafanaDashboard:
         }
 
     @classmethod
-    def _observation_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+    def _observation_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
         return {
             "datasource": datasource,
             "editorMode": "code",
@@ -162,7 +162,7 @@ class GrafanaDashboard:
         }
 
     @classmethod
-    def _qaqc_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+    def _qaqc_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
         return {
             "datasource": datasource,
             "editorMode": "code",
@@ -225,7 +225,7 @@ class GrafanaDashboard:
 
     @classmethod
     def _sta_observation_query_target(
-        cls, thing: ThingT, datasource: DatasourceT
+        cls, thing: Thing, datasource: DatasourceT
     ) -> dict:
         return {
             "datasource": datasource,
@@ -237,7 +237,7 @@ class GrafanaDashboard:
         }
 
     @classmethod
-    def _sta_qaqc_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+    def _sta_qaqc_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
         return {
             "datasource": datasource,
             "editorMode": "code",
