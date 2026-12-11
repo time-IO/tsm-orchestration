@@ -268,3 +268,30 @@ def test_grants_do_not_alter_roles(handler):
     sud.CreateThingInPostgresHandler.grant_grafana_select(handler, thing, "grf_")
 
     assert not [s for s in executed_sql(handler) if s.startswith("ALTER ROLE")]
+
+
+def render_kind(kind):
+    values = {
+        "{tsm_schema}": "user_1",
+        "{target_schema}": "user_1_int",
+        "{sms_url}": "https://sms",
+        "{cv_url}": "https://cv",
+        **sud.VIEW_VISIBILITY[kind],
+    }
+    return "\n".join(
+        sud.render_view_sql(f.read_text(), values) for f in sud.VIEW_FILES[kind]
+    )
+
+
+def test_sta_views_render_per_kind():
+    sta, sti = render_kind("sta"), render_kind("sti")
+    assert "is_internal" not in sta
+    assert "c.is_public OR c.is_internal" in sti
+    for sql_text in (sta, sti):
+        assert "{cfg_visible}" not in sql_text and "{dev_visible}" not in sql_text
+
+
+def test_sta_views_use_visibility_placeholders():
+    for f in sud.VIEW_FILES["sta"]:
+        text = f.read_text()
+        assert "is_public" not in text and "is_internal" not in text, f
