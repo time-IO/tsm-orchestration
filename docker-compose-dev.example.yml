@@ -58,6 +58,22 @@ services:
     volumes:
       - ./src:/home/appuser/app/src
 
+  worker-run-qc-triggered:
+    volumes:
+      - ./src:/home/appuser/app/src
+
+  worker-sync-extapis-triggered:
+    volumes:
+      - ./src:/home/appuser/app/src
+
+  worker-monitor-mqtt:
+    volumes:
+      - ./src:/home/appuser/app/src
+
+  cron-scheduler:
+    volumes:
+      - ./src:/scripts
+
   visualization:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
