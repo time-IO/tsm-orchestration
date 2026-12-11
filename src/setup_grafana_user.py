@@ -8,8 +8,8 @@ from typing import Literal
 from timeio.grafana.api import TimeioGrafanaApi
 from grafana_client.client import GrafanaException
 
-from timeio.mqtt import AbstractHandler, MQTTMessage
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
+from timeio.common import get_envvar
 
 logger = logging.getLogger("grafana-user-setup")
 
@@ -17,15 +17,7 @@ logger = logging.getLogger("grafana-user-setup")
 class CreateGrafanaUserHandler(AbstractHandler):
 
     def __init__(self):
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
         self.api = TimeioGrafanaApi.from_url(
             url=get_envvar("GRAFANA_URL"),
             credential=(
@@ -84,5 +76,4 @@ class CreateGrafanaUserHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    CreateGrafanaUserHandler().run_loop()
+    CreateGrafanaUserHandler.main()

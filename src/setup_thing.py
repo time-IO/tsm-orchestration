@@ -3,8 +3,8 @@ from __future__ import annotations
 import logging
 import click
 
-from timeio.mqtt import AbstractHandler, MQTTMessage
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
+from timeio.common import get_envvar, setup_logging
 from timeio.journaling import Journal
 from timeio.typehints import MqttPayload
 
@@ -39,15 +39,7 @@ class SetupThingHandler(AbstractHandler):
         Args:
             actions: List of action names to execute (in order)
         """
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
         self.handlers = self._initialize_handlers(actions)
 
     def _initialize_handlers(

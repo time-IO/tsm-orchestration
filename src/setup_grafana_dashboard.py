@@ -4,9 +4,9 @@ import logging
 from urllib.parse import urlparse
 
 from timeio.grafana.api import TimeioGrafanaApi
-from timeio.mqtt import AbstractHandler, MQTTMessage
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
 from timeio.feta import Thing
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.common import get_envvar
 from timeio.crypto import decrypt, get_crypt_key
 from timeio.typehints import MqttPayload
 from typing import TypedDict, Any
@@ -16,15 +16,7 @@ logger = logging.getLogger("grafana-dashboard-setup")
 
 class CreateThingInGrafanaHandler(AbstractHandler):
     def __init__(self):
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
 
         self.api = TimeioGrafanaApi.from_url(
             url=get_envvar("GRAFANA_URL"),
@@ -75,5 +67,4 @@ class CreateThingInGrafanaHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    CreateThingInGrafanaHandler().run_loop()
+    CreateThingInGrafanaHandler.main()
