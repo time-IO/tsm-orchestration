@@ -63,10 +63,10 @@ WITH
     LEFT JOIN public.sms_configuration_static_location_begin_action csl ON c.id = csl.configuration_id
     GROUP BY
     c.id, c.persistent_identifier, c.project, cdl.configuration_id, csl.configuration_id,
-    c.is_public, d.is_public, dsl.datasource_id
+    {cfg_visible}, {dev_visible}, dsl.datasource_id
     HAVING
     ((cdl.configuration_id IS NOT NULL) OR (csl.configuration_id IS NOT NULL))
-    AND c.is_public AND d.is_public AND dsl.datasource_id = '{tsm_schema}'
+    AND {cfg_visible} AND {dev_visible} AND dsl.datasource_id = '{tsm_schema}'
     )
 SELECT DISTINCT
     c.id AS "ID",

@@ -60,11 +60,11 @@ WITH
     LEFT JOIN public.sms_configuration_dynamic_location_begin_action cdl ON c.id = cdl.configuration_id
     LEFT JOIN public.sms_configuration_static_location_begin_action csl ON c.id = csl.configuration_id
     GROUP BY d.id, d.persistent_identifier, d.device_type_name, d.device_type_uri, d.model,
-        d.manufacturer_name, d.manufacturer_uri, d.serial_number, c.is_public, d.is_public,
+        d.manufacturer_name, d.manufacturer_uri, d.serial_number, {cfg_visible}, {dev_visible},
         cdl.configuration_id, csl.configuration_id, dsl.datasource_id
     HAVING ((cdl.configuration_id IS NOT NULL) OR (csl.configuration_id IS NOT NULL))
-        AND d.is_public
-        AND c.is_public
+        AND {dev_visible}
+        AND {cfg_visible}
         AND dsl.datasource_id = '{tsm_schema}')
 SELECT
     d.id AS "ID",
