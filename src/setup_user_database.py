@@ -43,12 +43,28 @@ STA_VIEW_FILES = (
 GRAFANA_VIEW_FILES = ("datastream_properties.sql", "sta_datastream_links.sql")
 VIEW_FILES = {
     "sta": [SQL_DIR / "sta_views" / f for f in STA_VIEW_FILES],
-    "sti": [SQL_DIR / "sta_views_internal" / f for f in STA_VIEW_FILES],
+    "sti": [SQL_DIR / "sta_views" / f for f in STA_VIEW_FILES],
     "grf": [SQL_DIR / "grafana_views" / f for f in GRAFANA_VIEW_FILES],
 }
 VIEW_LOCK_TIMEOUT = {"sta": "30s", "sti": "30s", "grf": "10s"}
+# sta_views/ serves both kinds; internal also exposes is_internal sources.
+VIEW_VISIBILITY = {
+    "sta": {"{cfg_visible}": "c.is_public", "{dev_visible}": "d.is_public"},
+    "sti": {
+        "{cfg_visible}": "(c.is_public OR c.is_internal)",
+        "{dev_visible}": "(d.is_public OR d.is_internal)",
+    },
+}
 # Bump to force a view redeploy after changes not covered by the version hash.
 VIEWS_REVISION = 1
+
+
+def render_view_sql(view: str, replacements: dict) -> str:
+    # Values are trusted config (no user input); quotes are escaped.
+    for key, value in replacements.items():
+        if key in view:
+            view = view.replace(key, value.replace("'", "''"))
+    return view
 
 
 class CreateThingInPostgresHandler(AbstractHandler):
@@ -386,18 +402,14 @@ class CreateThingInPostgresHandler(AbstractHandler):
             "{target_schema}": target,
             "{sms_url}": os.environ.get("SMS_URL"),
             "{cv_url}": os.environ.get("CV_URL"),
+            **VIEW_VISIBILITY.get(kind, {}),
         }
         c.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(target)))
         # Fail fast instead of queueing the DROP/CREATE behind readers of the views.
         c.execute(f"SET lock_timeout TO '{VIEW_LOCK_TIMEOUT[kind]}'")
         for file in VIEW_FILES[kind]:
             logger.debug(f"deploy file: {file}")
-            view = file.read_text()
-            # Values are trusted config (no user input); quotes are escaped.
-            for key, value in replacements.items():
-                if key in view:
-                    view = view.replace(key, value.replace("'", "''"))
-            c.execute(view)
+            c.execute(render_view_sql(file.read_text(), replacements))
 
     def upsert_thing(self, thing) -> bool:
         """Returns True for insert and False for update"""
