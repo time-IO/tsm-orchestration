@@ -759,25 +759,34 @@ class QAQCTest(Base):
         return deployment_link | datastream_metadata
 
     def _get_new_stream(self, stream):
-        out = self._fetchone(
+        # STA Things (SMS configurations) can be linked to several time.IO things
+        things = self._fetchall(
             self._conn,
             """
-            SELECT DISTINCT
+            SELECT
                 l.datasource_id as schema,
-                thing_id as thing_uuid
-            FROM
-              sms_device_mount_action m
-              JOIN sms_configuration c on c.id = m.configuration_id
-              JOIN sms_datastream_link l on l.device_mount_action_id = m.id
-            WHERE configuration_id = %s
+                l.thing_id as thing_uuid
+            FROM public.sms_datastream_link l
+            JOIN public.sms_device_mount_action m ON m.id = l.device_mount_action_id
+            WHERE m.configuration_id = %s
+            GROUP BY l.datasource_id, l.thing_id
+            ORDER BY min(l.id)
             """,
             stream["sta_thing_id"],
         )
-        if out is None:
+        if not things:
             raise ValueError(
                 f"STA Thing with id {stream['sta_thing_id']} does not exist"
             )
-        return out | {
+        if len(things) > 1:
+            # first linked thing until targets can select their thing explicitly
+            uuids = ", ".join(str(t["thing_uuid"]) for t in things)
+            logger.warning(
+                f"New datastream '{stream['alias']}' is ambiguous: STA Thing "
+                f"{stream['sta_thing_id']} links to multiple things ({uuids}); "
+                f"using {things[0]['thing_uuid']}"
+            )
+        return things[0] | {
             "position": stream["alias"],
             "mutable": True,
             "begin_date": None,
@@ -786,27 +795,21 @@ class QAQCTest(Base):
         }
 
     def get_streams(self) -> list[QcStreamT]:
+        context_window = self._parse_context_window(self.qaqc.context_window)
         out = []
         for stream_info in self.streams:
-            stream = {}
             for i in stream_info["input"]["value"]:
-                stream["sta_stream_id"] = i["@iot.id"]
-                stream["sta_thing_id"] = i["Thing"]["@iot.id"]
-                stream["alias"] = i["alias"]
-                stream["arg_name"] = stream_info["name"]
+                stream = {
+                    "sta_stream_id": i["@iot.id"],
+                    "sta_thing_id": i["Thing"]["@iot.id"],
+                    "alias": i["alias"],
+                    "arg_name": stream_info["name"],
+                }
                 if stream["sta_stream_id"] is None:
                     meta = self._get_new_stream(stream)
                 else:
                     meta = self._get_existing_stream(stream)
-                out.append(
-                    stream
-                    | meta
-                    | {
-                        "context_window": self._parse_context_window(
-                            self.qaqc.context_window
-                        )
-                    }
-                )
+                out.append(stream | meta | {"context_window": context_window})
         return out
 
 
