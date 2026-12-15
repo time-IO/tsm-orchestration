@@ -193,6 +193,8 @@
             v-model="formData.pandas_read_csv"
             label="Pandas read csv"
             type="textarea"
+            input-style="font-family: monospace"
+            spellcheck="false"
             rows="3"
             hint="additional JSON to configure pandas"
             :rules="[validatePandasReadCsv]"
