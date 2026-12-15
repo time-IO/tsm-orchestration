@@ -33,6 +33,7 @@ def setup_test_env() -> None:
     os.environ.setdefault("OIDC_ISSUER", "https://example.com")
     os.environ.setdefault("OIDC_AUDIENCE", "test-audience")
     os.environ.setdefault("MINIO_SFTP_PORT", "8022")
+    os.environ.setdefault("MINIO_FTP_PORT", "8021")
     os.environ.setdefault("PROXY_URL", "http://localhost")
     os.environ.setdefault("FERNET_ENCRYPTION_SECRET", Fernet.generate_key().decode())
     os.environ.setdefault("SMS_ROOT_URL", "http://localhost/sms")
