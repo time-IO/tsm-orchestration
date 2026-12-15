@@ -62,6 +62,17 @@
                   <q-item-section>
                     <q-item-label>Fileserver URI</q-item-label>
                     <div class="row items-center">
+                      <q-chip
+                        v-if="protocol"
+                        dense
+                        square
+                        size="sm"
+                        class="q-ml-none"
+                        color="blue-grey-3"
+                        text-color="white"
+                      >
+                        {{ protocol }}
+                      </q-chip>
                       <q-item-label caption>{{ item.uri }}</q-item-label>
                       <copy-btn title="Copy fileserver URI" :text-to-copy="item.uri" />
                     </div>
@@ -263,6 +274,7 @@ const router = useRouter();
 const store = useIngestExternalSftpStore();
 
 const item = ref<IngestExternalSftpPublic | null>(null);
+const protocol = computed(() => /^(\w+):\/\//.exec(item.value?.uri ?? '')?.[1]?.toUpperCase());
 const deleteDialog = ref(false);
 const isLoading = ref(false);
 const isPwd = ref(true);
