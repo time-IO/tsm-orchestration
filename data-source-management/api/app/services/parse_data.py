@@ -37,7 +37,6 @@ def get_csv_parser_by_settings(settings: ParserCsvValidate) -> CsvParser:
         "timezone": settings.timezone,
         "comment": settings.comment,
         "header": settings.header,
-        "pandas_read_csv": settings.pandas_read_csv,
     }
     return CsvParser(translated_settings)
 

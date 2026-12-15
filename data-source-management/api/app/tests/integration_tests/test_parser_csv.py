@@ -136,7 +136,6 @@ def test_validate_passes_translated_settings_and_data_to_parser(client, base_dat
         footlines_to_exclude=2,
         comment=["#"],
         header=0,
-        pandas_read_csv={"na_values": ["-999"]},
         timestamp_columns=[{"column": 1, "timestamp_format": "%Y-%m-%d"}],
     )
     file_content = "col_a;col_b\nfoo;2024-01-01"
@@ -162,7 +161,6 @@ def test_validate_passes_translated_settings_and_data_to_parser(client, base_dat
             "timezone": "Europe/Berlin",
             "comment": ["#"],
             "header": 0,
-            "pandas_read_csv": {"na_values": ["-999"]},
         }
     )
     do_parse = MockCsvParser.return_value.do_parse
