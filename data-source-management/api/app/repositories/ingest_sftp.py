@@ -12,6 +12,7 @@ from access_scope import AccessScope
 from models.filters import IngestFilter
 
 from sorting import apply_sort_list
+from config import settings
 from fastapi_filters.ext.sqlalchemy import apply_filters
 
 from validation import RepositoryValidator
@@ -224,6 +225,7 @@ class IngestSftpRepository:
             password=entity.password,
             bucket_name=entity.bucket_name,
             fileserver_uri=entity.fileserver_uri,
+            ftps_uri=settings.FTPS_URI,
             filename_pattern=entity.filename_pattern,
             # Permission Group
             permission_group={

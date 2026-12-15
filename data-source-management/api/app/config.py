@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     ALLOWED_VOS: str = ""
     ALLOWED_ORIGINS: str = ""
     MINIO_SFTP_PORT: str
+    MINIO_FTP_PORT: str
     S3_ENDPOINT: str = ""
     S3_SECURE: bool = False
     S3_REGION: str = "eu-central-1"
@@ -68,6 +69,16 @@ class Settings(BaseSettings):
         proxy = self.PROXY_URL.split("://")[-1].split(":")[0]
 
         return f"sftp://{proxy}:{sftp_port}"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def FTPS_URI(self) -> str:
+        if not self.MINIO_FTP_PORT or not self.PROXY_URL:
+            return ""
+        ftp_port = self.MINIO_FTP_PORT.split(":")[-1]
+        proxy = self.PROXY_URL.split("://")[-1].split(":")[0]
+
+        return f"ftps://{proxy}:{ftp_port}"
 
 
 settings = Settings()  # type: ignore

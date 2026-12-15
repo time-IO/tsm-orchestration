@@ -70,6 +70,16 @@
 
                 <q-item>
                   <q-item-section>
+                    <q-item-label>FTPS URI</q-item-label>
+                    <div class="row items-center">
+                      <q-item-label caption>{{ item.ftps_uri }}</q-item-label>
+                      <copy-btn title="Copy FTPS URI" :text-to-copy="item.ftps_uri" />
+                    </div>
+                  </q-item-section>
+                </q-item>
+
+                <q-item>
+                  <q-item-section>
                     <q-item-label>Bucket Name</q-item-label>
                     <q-item-label caption>{{ item.bucket_name }}</q-item-label>
                   </q-item-section>
