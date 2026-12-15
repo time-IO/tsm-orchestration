@@ -104,6 +104,7 @@ integration-test-dsm-api:
     OIDC_ISSUER: "https://example.com"
     OIDC_AUDIENCE: "test-audience"
     MINIO_SFTP_PORT: "8022"
+    MINIO_FTP_PORT: "8021"
     PROXY_URL: "http://localhost"
     FERNET_ENCRYPTION_SECRET: "CKoB---DEFAULT-DUMMY-SECRET---0exKVH0QDLy1A="
     STA_ROOT_URL: "http://localhost/sta"
