@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class QcFunctionStream:
     """Dataclass that stores a stream parameter for a quality test function
     stream_id and thing_id are definied as SMS entities with
-    - stream_id -> device_propert_id
+    - stream_id -> datastream_link_id
     - thing_id  -> configuration_id
     """
 

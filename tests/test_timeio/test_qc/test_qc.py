@@ -525,7 +525,7 @@ def lookup(monkeypatch):
 
 def test_stream_lookup_uses_selected_thing(lookup):
     qc_test, _ = lookup
-    stream = qc_test._get_existing_stream({"sta_stream_id": 27, "sta_thing_id": 2})
+    stream = qc_test._get_existing_stream({"sta_stream_id": 2, "sta_thing_id": 2})
     assert stream["thing_uuid"] == "selected-thing"
     assert stream["datastream_id"] == 202
     assert stream["position"] == "selected-position"
@@ -533,17 +533,27 @@ def test_stream_lookup_uses_selected_thing(lookup):
 
 def test_stream_lookup_does_not_fall_back_to_another_thing(lookup):
     qc_test, _ = lookup
-    with pytest.raises(ValueError, match="does not exist on STA Thing 3"):
-        qc_test._get_existing_stream({"sta_stream_id": 27, "sta_thing_id": 3})
+    with pytest.raises(ValueError, match="does not exist on STA Thing 1"):
+        qc_test._get_existing_stream({"sta_stream_id": 2, "sta_thing_id": 1})
 
 
-def test_stream_lookup_rejects_ambiguous_deployments(lookup):
+def test_stream_lookup_distinguishes_links_of_same_property_and_thing(lookup):
     qc_test, conn = lookup
     conn.execute(
         "INSERT INTO public.sms_datastream_link VALUES "
         "(3, 27, 22, 'source', 'other-thing', 101, NULL, NULL)"
     )
-    with pytest.raises(ValueError, match="multiple deployment links"):
+    streams = [
+        qc_test._get_existing_stream({"sta_stream_id": link_id, "sta_thing_id": 2})
+        for link_id in (2, 3)
+    ]
+    assert [s["thing_uuid"] for s in streams] == ["selected-thing", "other-thing"]
+    assert [s["datastream_id"] for s in streams] == [202, 101]
+
+
+def test_stream_lookup_does_not_accept_device_property_ids(lookup):
+    qc_test, _ = lookup
+    with pytest.raises(ValueError, match="does not exist"):
         qc_test._get_existing_stream({"sta_stream_id": 27, "sta_thing_id": 2})
 
 
@@ -577,7 +587,7 @@ def second_thing(function_streams):
 def test_new_target_ignores_thing_of_function_field(function_streams, second_thing):
     qc_test, _, args = function_streams
     args += [
-        stream_arg("field", 99, 2, "input"),
+        stream_arg("field", 4, 2, "input"),
         stream_arg("target", None, 2, "result"),
     ]
     field, target = qc_test.get_streams()
@@ -594,7 +604,7 @@ def test_new_target_without_field_on_ambiguous_thing_uses_first_linked(
     # 'another-thing' sorts first by uuid, but 'selected-thing' was linked first
     qc_test, _, args = function_streams
     args += [
-        stream_arg("field", 27, 1, "input"),
+        stream_arg("field", 1, 1, "input"),
         stream_arg("target", None, 2, "result"),
     ]
     _, target = qc_test.get_streams()
@@ -627,12 +637,14 @@ def test_selected_deployment_values_reach_saqc(
     lookup, thing_id, thing_uuid, position, values
 ):
     qc_test, _ = lookup
-    meta = qc_test._get_existing_stream({"sta_stream_id": 27, "sta_thing_id": thing_id})
+    meta = qc_test._get_existing_stream(
+        {"sta_stream_id": thing_id, "sta_thing_id": thing_id}
+    )
     stream = QcFunctionStream(
         key="field",
         alias="temperature",
         sta_thing_id=thing_id,
-        sta_stream_id=27,
+        sta_stream_id=thing_id,
         context_window=pd.Timedelta(0),
         start_date=meta.pop("begin_date"),
         **meta,

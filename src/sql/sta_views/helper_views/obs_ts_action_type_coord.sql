@@ -18,7 +18,7 @@ WITH static_data AS (
         o.valid_time_start,
         o.result_type,
         o.valid_time_end,
-        dsl.device_property_id,
+        dsl.id AS datastream_link_id,
         c.label,
         dma.configuration_id,
         NULL::bigint AS feature_id
@@ -91,7 +91,7 @@ dynamic_data AS(
         o.valid_time_start,
         o.result_type,
         o.valid_time_end,
-        dsl.device_property_id,
+        dsl.id AS datastream_link_id,
         c.label,
         dma.configuration_id,
         NULL::bigint AS feature_id

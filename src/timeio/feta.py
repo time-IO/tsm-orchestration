@@ -714,7 +714,7 @@ class QAQCTest(Base):
         return pd.Timedelta(0)
 
     def _get_existing_stream(self, stream):
-        links = self._fetchall(
+        deployment_link = self._fetchone(
             self._conn,
             """
             SELECT
@@ -725,24 +725,17 @@ class QAQCTest(Base):
                 l.end_date
             FROM public.sms_datastream_link l
             JOIN public.sms_device_mount_action m ON m.id = l.device_mount_action_id
-            WHERE l.device_property_id = %s AND m.configuration_id = %s
+            WHERE l.id = %s AND m.configuration_id = %s
             """,
             stream["sta_stream_id"],
             stream["sta_thing_id"],
         )
 
-        if not links:
+        if deployment_link is None:
             raise ValueError(
                 f"STA Datastream with id {stream['sta_stream_id']} does not exist "
                 f"on STA Thing {stream['sta_thing_id']}"
             )
-        if len(links) != 1:
-            raise ValueError(
-                f"STA Datastream {stream['sta_stream_id']} on STA Thing "
-                f"{stream['sta_thing_id']} has multiple deployment links; "
-                "cannot unambiguously select data for QC"
-            )
-        deployment_link = links[0]
 
         datastream_metadata = self._fetchone(
             self._conn,

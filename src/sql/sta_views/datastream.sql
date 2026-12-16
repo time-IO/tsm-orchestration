@@ -1,7 +1,7 @@
 DROP VIEW IF EXISTS "DATASTREAMS" CASCADE;
 CREATE VIEW "DATASTREAMS" AS
 SELECT
-    dsl.device_property_id AS "ID",
+    dsl.id AS "ID",
     concat(c.label, ':',
         d.short_name, ':',
         dp.property_name, ':',
@@ -39,7 +39,7 @@ SELECT
 
 	jsonb_build_object(
         '@context', public.get_schema_org_context(),
-		'jsonld.id',  '{sms_url}' || 'datastream-links/' || MAX(dsl.id),
+		'jsonld.id',  '{sms_url}' || 'datastream-links/' || dsl.id,
 		'jsonld.type', 'DatastreamProperties',
 		'observingProcedure', jsonb_build_object(
 			'jsonld.type', 'ObservingProcedure',
@@ -123,7 +123,6 @@ LEFT JOIN public.sms_cv_unit cv_ur ON coalesce(nullif(split_part(dp.resolution_u
 LEFT JOIN public.sms_cv_unit cv_ua ON coalesce(nullif(split_part(dp.accuracy_unit_uri ,'/',9),'')::integer) =cv_ua.id
 LEFT JOIN public.sms_cv_license cv_l ON coalesce(nullif(split_part(dsl.license_uri,'/',9),'')::integer) =cv_l.id
 LEFT JOIN public.sms_configuration_dynamic_location_begin_action cdl ON c.id = cdl.configuration_id
-LEFT JOIN public.sms_configuration_static_location_begin_action csl ON c.id = csl.configuration_id
 LEFT JOIN LATERAL (
     SELECT result_time FROM "{tsm_schema}".observation o
     WHERE o.datastream_id = dsl.datastream_id
@@ -133,8 +132,8 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) last_obs ON true
 WHERE {cfg_visible} AND {dev_visible} AND dsl.datasource_id = '{tsm_schema}'
-GROUP BY dsl.device_property_id, c.label, d.short_name, dp.property_name, dma.offset_z, dp.aggregation_type_name, dsl.aggregation_period,
+GROUP BY dsl.id, c.label, d.short_name, dp.property_name, dma.offset_z, dp.aggregation_type_name, dsl.aggregation_period,
 	dp.unit_name, dp.unit_uri, d.id, dp.id, cv_agg.definition, dp.aggregation_type_uri, cv_u.provenance, cv_u.term, dp.resolution, cv_ur.provenance,
 	dp.resolution_unit_name, dp.resolution_unit_uri, dp.accuracy, cv_ua.provenance, dp.accuracy_unit_name, dp.accuracy_unit_uri, dp.measuring_range_min,
 	dp.measuring_range_max, cv_l.term, cv_l.provenance_uri, cv_l.definition, c.id, dma.id, dma.label, dma.begin_description, dma.begin_date, dma.offset_x,
-	dma.offset_y, csl.x, csl.y, dp.property_uri, dma.end_date, dp.label;
+	dma.offset_y, dp.property_uri, dma.end_date, dp.label;
