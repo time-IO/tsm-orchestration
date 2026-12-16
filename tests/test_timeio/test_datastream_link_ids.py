@@ -424,11 +424,12 @@ def test_views_expose_one_datastream_per_link(views, db):
     conn = views()
     rows = conn.execute(
         'SELECT "ID", "RESULT_TIME_START", "RESULT_TIME_END", '
-        """"PROPERTIES" ->> 'jsonld.id' FROM "DATASTREAMS" ORDER BY "ID" """
+        """"PROPERTIES" ->> 'jsonld.id', "PROPERTIES" -> 'legacyId' """
+        'FROM "DATASTREAMS" ORDER BY "ID"'
     ).fetchall()
     assert rows == [
-        (90, day(1), day(3), "https://sms/datastream-links/90"),
-        (91, day(4), day(6), "https://sms/datastream-links/91"),
+        (90, day(1), day(3), "https://sms/datastream-links/90", 5),
+        (91, day(4), day(6), "https://sms/datastream-links/91", 5),
     ]
     assert conn.execute(OBSERVATIONS).fetchall() == [
         (90, [1.0, 2.0, 3.0]),

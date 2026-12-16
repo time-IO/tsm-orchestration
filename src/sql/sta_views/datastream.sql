@@ -41,6 +41,7 @@ SELECT
         '@context', public.get_schema_org_context(),
 		'jsonld.id',  '{sms_url}' || 'datastream-links/' || dsl.id,
 		'jsonld.type', 'DatastreamProperties',
+		'legacyId', dp.id,
 		'observingProcedure', jsonb_build_object(
 			'jsonld.type', 'ObservingProcedure',
 			'name', dp.aggregation_type_name,
