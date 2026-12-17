@@ -88,7 +88,9 @@
             ]"
             :style="`width: ${headerWidth(col.name)}; user-select: none;`"
           >
-            <span class="overview-table__label" :title="col.label">{{ col.label }}</span>
+            <span class="overview-table__label" :title="showTooltips ? col.label : undefined">{{
+              col.label
+            }}</span>
             <span
               v-if="isResizable(col.name)"
               class="col-resize-handle"
@@ -141,7 +143,7 @@
                 <span style="display: inline-flex; align-items: center; max-width: 100%">
                   <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">
                     {{ col.value }}
-                    <q-tooltip>
+                    <q-tooltip v-if="showTooltips">
                       <slot name="value-tooltip" :col="col" :row="props.row">{{ col.value }}</slot>
                     </q-tooltip>
                   </span>
@@ -213,6 +215,7 @@ const {
   rowKey = 'id',
   rowsPerPageOptions = [10, 25, 50, 100, 200],
   columnToggle = true,
+  showTooltips = true,
 } = defineProps<{
   rows: Row[];
   loading: boolean;
@@ -227,6 +230,7 @@ const {
   rowsPerPageOptions?: number[];
   rowKey?: string;
   columnToggle?: boolean;
+  showTooltips?: boolean;
 }>();
 
 const pagination = defineModel<QTableRequestPropPagination | undefined>('pagination');

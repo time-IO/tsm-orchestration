@@ -7,6 +7,7 @@
     storage-key="mqtt-messages"
     :column-widths="columnWidths"
     :column-toggle="false"
+    :show-tooltips="false"
     binary-state-sort
     dense
     virtual-scroll
