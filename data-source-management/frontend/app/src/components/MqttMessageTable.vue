@@ -43,7 +43,7 @@
   <json-content-dialog
     v-model="payloadDialogOpen"
     title="Payload"
-    :subtitle="selectedMessage ? new Date(selectedMessage.timestamp).toLocaleString() : undefined"
+    :subtitle="selectedMessage ? formatTimestamp(selectedMessage.timestamp) : undefined"
     :content="selectedMessage?.message ?? null"
   />
 </template>
@@ -94,6 +94,9 @@ const columnWidths: ColumnWidths = {
   message: { min: 20, default: 48 },
 };
 
+const formatTimestamp = (value: string) =>
+  new Date(value).toLocaleString(undefined, { hourCycle: 'h23' });
+
 const columns: QTableColumn<MqttMessage>[] = [
   {
     name: 'timestamp',
@@ -101,7 +104,7 @@ const columns: QTableColumn<MqttMessage>[] = [
     field: 'timestamp',
     align: 'left',
     sortable: true,
-    format: (v: string) => new Date(v).toLocaleString(),
+    format: formatTimestamp,
   },
   {
     name: 'message',
