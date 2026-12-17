@@ -39,7 +39,7 @@
               <q-tab-panel name="date" class="q-pa-none column no-wrap">
                 <q-date
                   v-model="draft"
-                  :mask="dateTimePickerInputMask"
+                  :mask="dateTimePickerFormat"
                   class="full-width col"
                   flat
                   square
@@ -50,7 +50,7 @@
               <q-tab-panel name="time" class="q-pa-none column no-wrap">
                 <q-time
                   v-model="draft"
-                  :mask="dateTimePickerInputMask"
+                  :mask="dateTimePickerFormat"
                   class="full-width col"
                   format24h
                   with-seconds
@@ -96,7 +96,7 @@ const activeTab = ref<'date' | 'time'>('date');
 
 function initPicker() {
   activeTab.value = 'date';
-  draft.value = model.value || date.formatDate(new Date(), dateTimePickerInputMask);
+  draft.value = model.value || date.formatDate(new Date(), dateTimePickerFormat);
 }
 
 function confirm() {
