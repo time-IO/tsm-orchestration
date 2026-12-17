@@ -1,3 +1,5 @@
+-- STA datastream ids change from SMS device property ids to SMS datastream link ids.
+-- This migration moves the datastreams referenced in saved QC settings to the new ids.
 DO
 $$
     DECLARE
@@ -5,11 +7,14 @@ $$
         expression text;
         marker     text;
     BEGIN
+        -- Check whether DSM tables already exist.
         IF to_regclass('dsm_db.quality_control_function_argument') IS NULL THEN
             RAISE NOTICE 'No QC settings found, skipping datastream id migration';
             RETURN;
         END IF;
 
+        -- Map each selected datastream to its new id. new_id stays NULL if the project has
+        -- no link, several links (split datastream) or only a link on another thing.
         CREATE TEMP TABLE qc_datastream_migration ON COMMIT DROP AS
         SELECT s.id                                 AS setting_id,
                s.name                               AS setting_name,
@@ -48,20 +53,23 @@ $$
         WHERE a.type = 'datastream'
           AND e.element ->> '@iot.id' IS NOT NULL;
 
+        -- Without any SMS links nothing could be mapped, so abort instead of skipping everything.
         IF EXISTS (SELECT 1 FROM qc_datastream_migration)
             AND NOT EXISTS (SELECT 1 FROM public.sms_datastream_link) THEN
             RAISE EXCEPTION 'QC settings reference STA datastreams, but public.sms_datastream_link is empty'
                 USING HINT = 'Synchronize the SMS data and run the migration again.';
         END IF;
 
+        -- Derive the new aliases. Only generated aliases change, custom ones are kept.
         UPDATE qc_datastream_migration
         SET new_alias = CASE old_alias
                             WHEN format('T%sS%s', thing_id, old_id) THEN format('T%sS%s', thing_id, new_id)
-                            WHEN format('S%s', old_id) THEN format('S%s', new_id)
                             ELSE old_alias
                         END
         WHERE new_id IS NOT NULL;
 
+        -- Replace id, alias and STA links of the migrated datastreams within the arguments.
+        -- Datastreams without a new id and all other fields are kept.
         UPDATE dsm_db.quality_control_function_argument a
         SET input = jsonb_set(
             a.input::jsonb,
@@ -96,6 +104,8 @@ $$
         )::json
         WHERE a.id IN (SELECT argument_id FROM qc_datastream_migration WHERE new_id IS NOT NULL);
 
+        -- Replace the renamed aliases in function expressions. Expressions are skipped if a
+        -- new alias equals the alias of a datastream that was not migrated.
         FOR rec IN
             SELECT a.id,
                    a.input::jsonb ->> 'value' AS expression,
@@ -124,6 +134,8 @@ $$
               )
             LOOP
                 expression := rec.expression;
+                -- Replace via placeholders, as a new alias may equal the old alias of another
+                -- datastream and would otherwise be replaced twice.
                 FOR i IN 1..cardinality(rec.old_aliases)
                     LOOP
                         marker := chr(1) || i || chr(1);
@@ -141,6 +153,7 @@ $$
                 WHERE id = rec.id;
             END LOOP;
 
+        -- Report the datastreams that were not migrated and have to be selected again.
         FOR rec IN
             SELECT * FROM qc_datastream_migration WHERE new_id IS NULL ORDER BY setting_id, argument_id, ord
             LOOP
