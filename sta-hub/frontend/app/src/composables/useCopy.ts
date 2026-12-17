@@ -18,7 +18,8 @@ const LABELS: Record<CopyState, string> = {
 };
 
 const TOOLTIP_OFFSET_PX = 6;
-const TRANSITION_MS = 300; // must match the transition duration of .copy-tooltip in app.scss
+// must match the transition duration of .copy-tooltip in app.scss
+const TRANSITION_MS = 300;
 
 function resolveElement(target: CopyTarget): HTMLElement | null {
   if (!target) return null;
@@ -58,7 +59,8 @@ export function useCopy(target: MaybeRefOrGetter<CopyTarget>, text: MaybeRefOrGe
     tooltip.style.left = `${rect.left + rect.width / 2}px`;
     tooltip.style.top = `${rect.top - TOOLTIP_OFFSET_PX}px`;
 
-    void tooltip.offsetWidth; // force browser to calculate styles as a side effect
+    // force browser to calculate styles as a side effect
+    void tooltip.offsetWidth;
     tooltip.classList.add('copy-tooltip--visible');
   }
 
