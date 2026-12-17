@@ -266,7 +266,27 @@ def test_only_unambiguous_streams_of_an_argument_are_migrated(dsm):
     assert len(migrate(dsm)) == 1
     args = read_args(dsm, func)
     assert args["field"] == [moved(ds(14), 93), ds(13), moved(ds(12), 90)]
-    assert args["function"] == "T1S14 + T1S13"
+    assert args["function"] == "T1S93 + T1S13"
+
+
+def test_expression_is_kept_if_new_alias_collides_with_split_stream(dsm):
+    add_link(dsm, 13, 14)
+    add_link(dsm, 91, 13)
+    add_link(dsm, 92, 13, mount=11)
+    func = add_function(dsm, [ds(14), ds(13)], expression="T1S14 + T1S13")
+    assert len(migrate(dsm)) == 1
+    assert read_args(dsm, func)["function"] == "T1S14 + T1S13"
+
+
+def test_expression_with_split_stream_on_other_thing(dsm):
+    add_link(dsm, 76, 73, mount=20)
+    add_link(dsm, 2, 2, mount=10)
+    add_link(dsm, 71, 2, mount=20)
+    func = add_function(dsm, [ds(73, thing=2), ds(2)], expression="(T1S2 + T2S73)")
+    assert len(migrate(dsm)) == 1
+    args = read_args(dsm, func)
+    assert args["field"] == [moved(ds(73, thing=2), 76), ds(2)]
+    assert args["function"] == "(T1S2 + T2S76)"
 
 
 def test_same_property_in_other_project_is_no_split(dsm):

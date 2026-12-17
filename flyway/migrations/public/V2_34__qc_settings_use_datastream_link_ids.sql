@@ -120,6 +120,7 @@ $$
                   FROM qc_datastream_migration m
                   WHERE m.function_id = a.quality_control_function_id
                     AND m.new_id IS NULL
+                    AND m.old_alias = ANY (r.new_aliases)
               )
             LOOP
                 expression := rec.expression;
