@@ -76,6 +76,7 @@ defineProps<{
 
 const columnWidths: ColumnWidths = {
   '@iot.id': { min: 6, default: 6, max: 6 },
+  legacyId: { min: 8, default: 8, max: 8 },
   name: { min: 12, default: 24 },
   thing: { min: 10, default: 24 },
   sensor: { min: 10, default: 22 },
@@ -90,6 +91,13 @@ const columnsSTA: QTableColumn[] = [
     field: (row: StaDatastream) => row['@iot.id'],
     align: 'left',
     sortable: true,
+  },
+  {
+    name: 'legacyId',
+    label: 'Legacy ID',
+    field: (row: StaDatastream) => row.properties?.legacyId,
+    align: 'left',
+    sortable: false,
   },
   {
     name: 'name',

@@ -14,6 +14,7 @@ export interface StaDatastream extends BaseDatastream {
 
   Sensor?: StaEntity | null;
   description?: string | null;
+  properties?: { legacyId?: number | null } | null;
   alias?: string | null;
 }
 

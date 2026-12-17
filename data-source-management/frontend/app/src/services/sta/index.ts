@@ -21,7 +21,7 @@ async function fetchDatastreams(
 
   let query = 'Datastreams';
 
-  query += `?$count=true&$select=@iot.id,name,Thing,Sensor,description,@iot.selfLink`;
+  query += `?$count=true&$select=@iot.id,name,Thing,Sensor,description,@iot.selfLink,properties/legacyId`;
   query += `&$top=${rowsPerPage}`;
   query += `&$skip=${(page - 1) * rowsPerPage}`;
   query += `&$expand=Thing($select=@iot.id,name)&$expand=Sensor($select=@iot.id,name)`;
