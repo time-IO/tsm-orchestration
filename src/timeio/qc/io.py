@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import typing
 import json
 from collections import defaultdict
@@ -113,15 +114,23 @@ def write_qc_data(dbapi: DBapi, qc: SaQCWrapper):
         for thing_uuid, df in streams.items():
             # observations
             observations = df.drop(columns="result_quality").to_dict(orient="records")
+            logger.info(
+                f"uploading {len(observations)} observations of thing {thing_uuid}"
+            )
+            t = time.perf_counter()
             dbapi.upsert_observations(thing_uuid=thing_uuid, observations=observations)
+            logger.info(f"uploaded observations in {time.perf_counter() - t:.1f}s")
 
     def upload_quality(streams: dict[str, pd.DataFrame]):
         for thing_uuid, df in streams.items():
             labels = df[["result_time", "result_quality", "datastream_id"]]
             # labels["result_quality"] = labels["result_quality"]
+            logger.info(f"uploading {len(labels)} qc labels of thing {thing_uuid}")
+            t = time.perf_counter()
             dbapi.upsert_qc_labels(
                 thing_uuid=thing_uuid, qc_labels=labels.to_dict(orient="records")
             )
+            logger.info(f"uploaded qc labels in {time.perf_counter() - t:.1f}s")
 
     def prepare_upload(streams: StreamsT) -> dict[str, pd.DataFrame]:
         tmp = defaultdict(list)
@@ -140,7 +149,13 @@ def write_qc_data(dbapi: DBapi, qc: SaQCWrapper):
             tmp[stream.thing_uuid].append(df.assign(datastream_id=stream.db_stream_id))
         return {uuid: pd.concat(dfs) for uuid, dfs in tmp.items()}
 
+    logger.info("converting qc flags to annotations")
+    t0 = time.perf_counter()
     streams = prepare_dataframes(qc.data)
+    logger.info(
+        f"converted flags of {len(streams)} streams "
+        f"({sum(len(df) for df in streams.values())} rows) in {time.perf_counter() - t0:.1f}s"
+    )
     new_streams = setup_new_streams(streams)
     modified_streams = clear_modified_streams(streams)
 

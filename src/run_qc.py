@@ -10,14 +10,14 @@ import pandas as pd
 from paho.mqtt.client import MQTTMessage
 
 from timeio import feta
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.common import get_envvar
 from timeio.databases import Database, DBapi
 from timeio.errors import (
     ParsingError,
     ProcessingError,
 )
 from timeio.journaling import Journal
-from timeio.mqtt import AbstractHandler
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env
 
 from timeio.qc.io import read_stream_data, write_qc_data
 from timeio.qc.saqc import SaQCWrapper
@@ -30,15 +30,7 @@ journal = Journal("QualityControl")
 
 class QcHandler(AbstractHandler):
     def __init__(self):
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
         self.publish_topic = get_envvar("TOPIC_QC_DONE")
         self.publish_qos = get_envvar("TOPIC_QC_DONE_QOS", cast_to=int)
         self.db = Database(get_envvar("DATABASE_DSN"))
@@ -180,5 +172,4 @@ class QcHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    QcHandler().run_loop()
+    QcHandler.main()

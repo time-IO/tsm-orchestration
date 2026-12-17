@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-lg">
     <h5 class="q-mb-none">{{ title }}</h5>
-    <h6 class="q-mt-none">The Things network</h6>
+    <h6 class="q-mt-none">{{ externalApiLabel('ttn') }}</h6>
     <div class="row">
       <div class="col">
         <q-btn label="back" class="q-mb-lg" icon="chevron_left" :to="backRoute" />
@@ -124,6 +124,7 @@ import { ref } from 'vue';
 import type { PermissionGroup } from '@/services/permission_group/types';
 import HelpButton from '@/components/HelpButton.vue';
 import { ruleFactories, rules } from '@/utils/validation/rules';
+import { externalApiLabel } from '@/utils/external_api_utils';
 
 defineProps<{
   title: string;

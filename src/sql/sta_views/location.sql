@@ -20,8 +20,8 @@ JOIN public.sms_device_mount_action dma ON c.id = dma.configuration_id
 JOIN public.sms_device d ON dma.device_id = d.id
 JOIN public.sms_datastream_link dsl ON dma.id = dsl.device_mount_action_id
 WHERE dsl.datasource_id = '{tsm_schema}'
-  AND c.is_public
-  AND d.is_public
+  AND {cfg_visible}
+  AND {dev_visible}
 ORDER BY csl.id;
 
 
@@ -37,8 +37,8 @@ JOIN public.sms_device_mount_action dma ON c.id = dma.configuration_id
 JOIN public.sms_datastream_link dsl ON dma.id = dsl.device_mount_action_id
 JOIN public.sms_device d ON dma.device_id = d.id
 WHERE dsl.datasource_id = '{tsm_schema}'
-  AND c.is_public
-  AND d.is_public
+  AND {cfg_visible}
+  AND {dev_visible}
 ORDER BY c.id, csl.begin_date DESC;
 
 
@@ -53,7 +53,7 @@ WITH locations AS (
         JOIN public.sms_device d ON dma.device_id = d.id
         JOIN public.sms_datastream_link dsl ON dma.id = dsl.device_mount_action_id
         WHERE dsl.datasource_id = '{tsm_schema}'
-        AND c.is_public AND d.is_public),
+        AND {cfg_visible} AND {dev_visible}),
     current_locations AS (
         SELECT c_id, MAX(csl_id) AS max_csl_id
         FROM locations
@@ -78,8 +78,8 @@ WITH cte AS (
     JOIN public.sms_device_mount_action dma ON c.id = dma.configuration_id
     JOIN public.sms_device d ON dma.device_id = d.id
     JOIN public.sms_datastream_link dsl ON dma.id = dsl.device_mount_action_id
-    WHERE c.is_public
-      AND d.is_public
+    WHERE {cfg_visible}
+      AND {dev_visible}
       AND dsl.datasource_id = '{tsm_schema}')
 SELECT DISTINCT
     "THING_ID",

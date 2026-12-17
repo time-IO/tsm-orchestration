@@ -144,6 +144,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import TheFooter from '@/components/TheFooter.vue';
+import { EXTERNAL_APIS } from '@/utils/external_api_utils';
 
 const { t } = useI18n();
 const leftDrawerOpen = ref(false);
@@ -200,6 +201,11 @@ interface NavEntry {
   addOptions?: Array<NavOptionItem | NavSeparatorItem>;
 }
 
+const externalApiNavOptions: NavOptionItem[] = EXTERNAL_APIS.map((api) => ({
+  label: api.label,
+  route: api.path,
+}));
+
 const topNavigation: NavEntry[] = [
   {
     name: 'Ingest',
@@ -213,18 +219,7 @@ const topNavigation: NavEntry[] = [
       { label: 'External MQTT', route: '/ingest/new/external-mqtt' },
       { label: 'HTTP', route: '/ingest/new/http' },
       { separator: true, label: 'External API' },
-      { label: 'Bosch IoT', route: '/ingest/new/external-api/bosch' },
-      { label: 'Deutscher Wetterdienst', route: '/ingest/new/external-api/dwd' },
-      { label: 'Neutron Monitor', route: '/ingest/new/external-api/nm' },
-      { label: 'Sensoto', route: '/ingest/new/external-api/sensoto' },
-      { label: 'TSystems', route: '/ingest/new/external-api/tsystems' },
-      { label: 'The Things Network', route: '/ingest/new/external-api/ttn' },
-      { label: 'Umweltbundesamt (UBA)', route: '/ingest/new/external-api/uba' },
-      { label: 'Zentra', route: '/ingest/new/external-api/zentra' },
-      {
-        label: 'Palas MyAtmosphere Device Measurements',
-        route: '/ingest/new/external-api/myatmosphere',
-      },
+      ...externalApiNavOptions,
     ],
   },
   {

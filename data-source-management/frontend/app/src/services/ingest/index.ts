@@ -1,4 +1,5 @@
 import { axiosInstance } from '@/boot/axios';
+import { toUtcDatetime } from '@/utils/utcDatetime';
 import type {
   IngestFilter,
   PaginatedResponse,
@@ -32,10 +33,10 @@ function prepareParams(pagination: QTableRequestPropPagination, filters: IngestF
     params['permission_group_id[eq]'] = filters.permission_group_id;
   }
   if (filters.date_from !== undefined && filters.date_from !== null) {
-    params['created_at[ge]'] = filters.date_from;
+    params['created_at[ge]'] = toUtcDatetime(filters.date_from);
   }
   if (filters.date_to !== undefined && filters.date_to !== null) {
-    params['created_at[le]'] = filters.date_to;
+    params['created_at[le]'] = toUtcDatetime(filters.date_to);
   }
 
   return params;

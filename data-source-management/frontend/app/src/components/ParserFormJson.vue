@@ -122,7 +122,7 @@
                       :rules="[rules.REQUIRED, rules.TIMESTAMP_FORMAT]"
                     >
                       <template v-slot:append>
-                        <q-btn round flat icon="help_outline" @click="showDocs">
+                        <q-btn round flat icon="help_outline" @click="showTimestampDocs()">
                           <q-tooltip>
                             View Pandas Docs for information on available formatting strings
                           </q-tooltip>
@@ -212,6 +212,7 @@ import ParserTimezoneSelect from '@/components/ParserTimezoneSelect.vue';
 import { rules } from '@/utils/validation/rules';
 import ParserValidateJson from '@/components/ParserValidateJson.vue';
 import { QForm } from 'quasar';
+import { showTimestampDocs } from '@/utils/parser_utils';
 
 type JsonParserFormData = JsonParserUpdate & {
   permission_group_id?: number | null;
@@ -294,10 +295,6 @@ function addTimestampKey() {
 function removeTimestampKey(index: number) {
   formData.value.timestamp_keys.splice(index, 1);
 }
-
-const showDocs = () => {
-  window.open('https://pandas.pydata.org/docs/reference/api/pandas.Period.strftime.html', '_blank');
-};
 
 function addExcludedKey() {
   if (!formData.value.excluded_keys) {

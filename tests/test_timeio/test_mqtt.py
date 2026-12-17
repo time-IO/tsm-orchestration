@@ -4,7 +4,7 @@ import pytest
 from paho.mqtt.client import MQTTMessage
 from unittest.mock import MagicMock
 
-from timeio.mqtt import AbstractHandler
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env
 
 
 class RecordingHandler(AbstractHandler):
@@ -122,3 +122,34 @@ def test_healthcheck_topic_is_still_subscribed():
 
     calls = [c.args for c in handler.mqtt_client.subscribe.call_args_list]
     assert (handler._healthcheck_topic, 0) in calls
+
+
+def _set_mqtt_env(monkeypatch):
+    for k, v in {
+        "TOPIC": "a/b, c/d,",
+        "MQTT_BROKER": "broker:1883",
+        "MQTT_USER": "user",
+        "MQTT_PASSWORD": "pw",
+        "MQTT_CLIENT_ID": "cid",
+        "MQTT_QOS": "2",
+        "MQTT_CLEAN_SESSION": "false",
+    }.items():
+        monkeypatch.setenv(k, v)
+
+
+def test_mqtt_settings_from_env(monkeypatch):
+    _set_mqtt_env(monkeypatch)
+    assert mqtt_settings_from_env() == dict(
+        topics=["a/b", "c/d"],
+        mqtt_broker="broker:1883",
+        mqtt_user="user",
+        mqtt_password="pw",
+        mqtt_client_id="cid",
+        mqtt_qos=2,
+        mqtt_clean_session=False,
+    )
+
+
+def test_mqtt_settings_from_env_extra_topics(monkeypatch):
+    _set_mqtt_env(monkeypatch)
+    assert mqtt_settings_from_env(["x/y"])["topics"] == ["a/b", "c/d", "x/y"]

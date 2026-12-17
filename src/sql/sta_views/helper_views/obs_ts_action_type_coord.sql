@@ -35,14 +35,14 @@ WITH static_data AS (
             ON dma.configuration_id = sla.configuration_id
        JOIN public.sms_configuration c
             ON c.id = dma.configuration_id
-                AND c.is_public
+                AND {cfg_visible}
        JOIN public.sms_device d
             ON d.id = dma.device_id
-                AND d.is_public
+                AND {dev_visible}
        JOIN public.sms_datastream_link dsl
             ON dsl.device_mount_action_id = dma.id
                 AND dsl.datasource_id = '{tsm_schema}'
-       JOIN observation o
+       JOIN "{tsm_schema}".observation o
             ON o.datastream_id = dsl.datastream_id
        WHERE o.result_time >= sla.begin_date
          AND o.result_time <= coalesce(sla.end_date, 'infinity'::timestamptz)
@@ -108,24 +108,24 @@ dynamic_data AS(
             ON dma.configuration_id = dla.configuration_id
         JOIN public.sms_configuration c
             ON c.id = dma.configuration_id
-            AND c.is_public
+            AND {cfg_visible}
         JOIN public.sms_device d
             ON d.id = dma.device_id
-            AND d.is_public
+            AND {dev_visible}
         JOIN public.sms_datastream_link dsl
             ON dsl.device_mount_action_id = dma.id
             AND dsl.datasource_id = '{tsm_schema}'
-        JOIN observation o
+        JOIN "{tsm_schema}".observation o
             ON o.datastream_id = dsl.datastream_id
         JOIN xyzDatastream data
             ON data.main_datastream_id = o.datastream_id
-        JOIN observation ox
+        JOIN "{tsm_schema}".observation ox
             ON ox.datastream_id = data.x_datastream_id
             AND ox.result_time = o.result_time
-        JOIN observation oy
+        JOIN "{tsm_schema}".observation oy
             ON oy.datastream_id = data.y_datastream_id
             AND oy.result_time = o.result_time
-        LEFT JOIN observation oz
+        LEFT JOIN "{tsm_schema}".observation oz
             ON oz.datastream_id = data.z_datastream_id
             AND oz.result_time = o.result_time
     WHERE o.result_time >= dsl.begin_date

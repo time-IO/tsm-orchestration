@@ -6,9 +6,9 @@ from random import randint
 
 from crontab import CronItem, CronTab, CronRange, CronSlices
 
-from timeio.mqtt import AbstractHandler, MQTTMessage
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
 from timeio.feta import Thing
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.common import get_envvar
 from timeio.journaling import Journal
 from timeio.typehints import MqttPayload
 
@@ -26,15 +26,7 @@ SYNC_JITTER_SECONDS = 30
 
 class CreateThingInCrontabHandler(AbstractHandler):
     def __init__(self):
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
         self.tabfile = "/tmp/cron/crontab.txt"
         self.dsmdb_dsn = get_envvar("DSMDB_DSN")
 
@@ -264,5 +256,4 @@ class CreateThingInCrontabHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    CreateThingInCrontabHandler().run_loop()
+    CreateThingInCrontabHandler.main()

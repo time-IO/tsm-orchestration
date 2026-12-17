@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-lg">
     <h5 class="q-mb-none">External API Ingest</h5>
-    <h6 class="q-mt-none">Neutron Monitor</h6>
+    <h6 class="q-mt-none">{{ externalApiLabel('nm') }}</h6>
     <div class="row">
       <div class="col">
         <q-btn class="q-mb-lg" icon="chevron_left" label="back" :to="backUrl" />
@@ -152,6 +152,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import { externalApiLabel } from '@/utils/external_api_utils';
 import type { IngestExternalApiNeutronMonitorPublic } from '@/services/ingest_external_api_neutron_monitor/types';
 import { useIngestExternalApiNeutronMonitorStore } from '@/stores/ingestExternalApiNeutronMonitorStore';
 import CopyBtn from '@/components/CopyBtn.vue';

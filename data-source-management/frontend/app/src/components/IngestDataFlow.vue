@@ -1,0 +1,679 @@
+<template>
+  <svg
+    :viewBox="`${-DRAWING_MARGIN} ${-DRAWING_MARGIN} ${WIDTH + 2 * DRAWING_MARGIN} ${HEIGHT + 2 * DRAWING_MARGIN}`"
+    class="ingest-data-flow"
+    :style="{ aspectRatio: `${WIDTH + 2 * DRAWING_MARGIN} / ${HEIGHT + 2 * DRAWING_MARGIN}` }"
+    role="img"
+    :aria-label="flow.description"
+  >
+    <title>{{ flow.description }}</title>
+    <defs>
+      <marker
+        v-for="kind in MARKER_KINDS"
+        :key="kind"
+        :id="`${uid}-arrow-${kind}`"
+        :class="`flow-marker--${kind}`"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="5"
+        markerHeight="5"
+        orient="auto-start-reverse"
+      >
+        <path d="M0,0 L10,5 L0,10 z" />
+      </marker>
+    </defs>
+
+    <rect
+      v-if="internalArea"
+      :x="internalArea.x"
+      :y="internalArea.y"
+      :width="internalArea.width"
+      :height="internalArea.height"
+      rx="8"
+      class="flow-internal-area"
+    />
+
+    <g v-for="edge in edges" :key="edge.key" :class="`flow-edge flow-edge--${edge.kind}`">
+      <line
+        :x1="edge.x1"
+        :y1="edge.y1"
+        :x2="edge.x2"
+        :y2="edge.y2"
+        :class="{ 'flow-edge--active': edge.active }"
+        :marker-end="`url(#${uid}-arrow-${edge.kind})`"
+      />
+      <text
+        :transform="`translate(${edge.labelX}, ${edge.labelY}) rotate(${edge.labelAngle})`"
+        :y="edge.labelDistanceFromLine"
+        class="flow-edge-label"
+      >
+        {{ edge.label }}
+      </text>
+    </g>
+
+    <g
+      v-for="node in displayNodes"
+      :key="node.id"
+      :transform="`translate(${node.x}, ${node.y})`"
+      :class="node.external ? 'flow-node--external' : 'flow-node--internal'"
+    >
+      <template v-if="node.kind === 'timeio'">
+        <rect x="-17" y="-22" width="34" height="44" rx="4" class="flow-server-body" />
+        <g transform="translate(-13, -19) scale(0.406) translate(-21.6, -24.4)" class="flow-logo">
+          <path :d="TIMEIO_LOGO_HALF_DISC_PATH" />
+          <path :d="TIMEIO_LOGO_MARK_PATH" />
+        </g>
+        <rect x="-12" y="3" width="24" height="5" rx="1.5" class="flow-server-slot" />
+        <rect x="-12" y="11" width="24" height="5" rx="1.5" class="flow-server-slot" />
+        <circle
+          cx="8"
+          cy="5.5"
+          r="1.3"
+          class="flow-server-led"
+          :class="{ 'flow-server-led--on': serverLedsOn }"
+        />
+        <circle
+          cx="8"
+          cy="13.5"
+          r="1.3"
+          class="flow-server-led"
+          :class="{ 'flow-server-led--on': serverLedsOn }"
+        />
+
+        <g v-if="flow.schedule" transform="translate(19, -21)" class="flow-schedule">
+          <title>Runs on a schedule</title>
+          <circle
+            v-if="!reducedMotion && schedulePulseProgress < 1"
+            r="8"
+            class="flow-schedule-pulse"
+            :transform="`scale(${1 + schedulePulseProgress})`"
+            :opacity="1 - schedulePulseProgress"
+          />
+          <circle r="8" class="flow-schedule-face" />
+          <line x1="0" y1="0" x2="0" y2="-3.5" class="flow-schedule-hand" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="-5.5"
+            class="flow-schedule-hand"
+            :transform="`rotate(${reducedMotion ? 90 : phase * 360})`"
+          />
+        </g>
+      </template>
+      <g v-else transform="translate(-14, -14) scale(1.1667)">
+        <path :d="node.icon" class="flow-icon" />
+      </g>
+
+      <rect
+        v-if="node.kind === 'timeio'"
+        :x="-TIMEIO_LABEL_BACKGROUND.width / 2"
+        :y="SERVER_BODY_BOTTOM_Y"
+        :width="TIMEIO_LABEL_BACKGROUND.width"
+        :height="TIMEIO_LABEL_BACKGROUND.height"
+        rx="3"
+        class="flow-timeio-label-background"
+      />
+      <text :y="node.labelOffset" class="flow-node-label">
+        {{ node.label }}
+      </text>
+    </g>
+
+    <template v-if="!reducedMotion">
+      <g
+        v-for="packet in packets"
+        :key="packet.key"
+        :transform="`translate(${packet.x}, ${packet.y})`"
+        :opacity="packet.opacity"
+        :class="`flow-packet flow-packet--${packet.kind}`"
+      >
+        <path
+          v-if="packet.shape === 'file'"
+          :d="mdiFileDocument"
+          transform="translate(-6, -6) scale(0.5)"
+        />
+        <circle v-else-if="packet.shape === 'request'" r="3.5" class="flow-packet-ring" />
+        <circle v-else r="3.5" />
+      </g>
+    </template>
+  </svg>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import {
+  mdiAccessPoint,
+  mdiApi,
+  mdiBucketOutline,
+  mdiChip,
+  mdiDatabase,
+  mdiFileDocument,
+  mdiLaptop,
+  mdiServerNetwork,
+} from '@quasar/extras/mdi-v7';
+import { prefersReducedMotion, startAnimationLoop } from '@/utils/animation_utils';
+import type { IngestFlowType } from '@/services/types';
+
+const props = defineProps<{
+  type: IngestFlowType;
+}>();
+
+type EdgeKind = 'data' | 'request';
+type PacketShape = 'file' | 'message' | 'request';
+
+interface FlowNode {
+  id: string;
+  kind: 'timeio' | 'icon';
+  icon?: string;
+  label: string;
+  external?: boolean;
+  x: number;
+  y: number;
+}
+
+interface FlowEdge {
+  from: string;
+  to: string;
+  kind: EdgeKind;
+  label: string;
+  packet?: PacketShape;
+  packetTimeSlot?: [number, number];
+  parallelOffsetY?: number;
+  labelBelow?: boolean;
+}
+
+interface Flow {
+  description: string;
+  schedule?: boolean;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+}
+
+const WIDTH = 520;
+const HEIGHT = 150;
+const DRAWING_MARGIN = 12;
+const MARKER_KINDS: EdgeKind[] = ['data', 'request'];
+
+const TIME_SLOT_1: [number, number] = [0.03, 0.22];
+const TIME_SLOT_2: [number, number] = [0.28, 0.47];
+const TIME_SLOT_3: [number, number] = [0.53, 0.72];
+const TIME_SLOT_4: [number, number] = [0.78, 0.97];
+
+const TIMEIO_LOGO_HALF_DISC_PATH =
+  'M38.35,60.56c-9.26,0-16.76-7.5-16.76-16.76s7.5-16.76,16.76-16.76v33.52Z';
+const TIMEIO_LOGO_MARK_PATH =
+  'M79.74,36.06c-2.56,0-4.72,1.7-5.42,4.03h-14.34c-.79-8.75-8.16-15.63-17.12-15.63-9.48,0-17.19,7.71-17.19,17.36,0,3.85,1.25,7.5,3.61,10.54,3.28,4.23,8.23,6.65,13.58,6.65,9.01,0,16.42-6.97,17.13-15.8h14.29c.66,2.4,2.85,4.17,5.45,4.17,3.12,0,5.66-2.54,5.66-5.66s-2.54-5.66-5.66-5.66Z' +
+  'M56.86,43.38c-.78,7.03-6.75,12.52-13.99,12.52-4.38,0-8.43-1.99-11.12-5.45-1.93-2.49-2.95-5.47-2.95-8.8,0-7.76,6.31-14.08,14.08-14.08,7.29,0,13.31,5.58,14.01,12.69h-14.01v3.11h13.99Z' +
+  'M79.74,44.27c-1.4,0-2.55-1.14-2.55-2.55s1.14-2.54,2.55-2.54,2.55,1.14,2.55,2.54-1.14,2.55-2.55,2.55Z';
+
+const SERVER_BODY_BOTTOM_Y = 22;
+const TIMEIO_LABEL_BACKGROUND = { width: 52, height: 18, textBaselineFromTop: 13 };
+
+const ROW = 72;
+const STACK_TOP = 30;
+const STACK_BOTTOM = 112;
+
+function timeio(x = 260): FlowNode {
+  return { id: 'timeio', kind: 'timeio', label: 'time.IO', x, y: ROW };
+}
+
+const bucket: FlowNode = {
+  id: 'bucket',
+  kind: 'icon',
+  icon: mdiBucketOutline,
+  label: 'File storage',
+  x: 460,
+  y: STACK_TOP,
+};
+const databaseStacked: FlowNode = {
+  id: 'db',
+  kind: 'icon',
+  icon: mdiDatabase,
+  label: 'Database',
+  x: 460,
+  y: STACK_BOTTOM,
+};
+const databaseRow: FlowNode = { ...databaseStacked, y: ROW };
+
+function externalNode(id: string, icon: string, label: string, x: number): FlowNode {
+  return { id, kind: 'icon', icon, label, external: true, x, y: ROW };
+}
+
+function importEdge(packetTimeSlot: [number, number], labelBelow = false): FlowEdge {
+  return {
+    from: 'timeio',
+    to: 'db',
+    kind: 'data',
+    label: 'import',
+    packet: 'message',
+    packetTimeSlot,
+    labelBelow,
+  };
+}
+
+function keepFilesEdge(packetTimeSlot: [number, number]): FlowEdge {
+  return {
+    from: 'timeio',
+    to: 'bucket',
+    kind: 'data',
+    label: 'keep files',
+    packet: 'file',
+    packetTimeSlot,
+  };
+}
+
+const FLOWS: Record<IngestFlowType, Flow> = {
+  sftp: {
+    description:
+      'A logger uploads files to time.IO via SFTP or S3. time.IO stores them in an object storage bucket and parses them into the database.',
+    nodes: [externalNode('src', mdiChip, 'Data logger', 60), timeio(), bucket, databaseStacked],
+    edges: [
+      {
+        from: 'src',
+        to: 'timeio',
+        kind: 'data',
+        label: 'upload file',
+        packet: 'file',
+        packetTimeSlot: TIME_SLOT_1,
+      },
+      keepFilesEdge(TIME_SLOT_2),
+      importEdge(TIME_SLOT_3, true),
+    ],
+  },
+  ext_sftp: {
+    description:
+      'On a schedule, time.IO fetches new files from an external FTP/SFTP server, stores them in an object storage bucket and parses them into the database.',
+    schedule: true,
+    nodes: [
+      externalNode('src', mdiServerNetwork, 'Your file server', 60),
+      timeio(),
+      bucket,
+      databaseStacked,
+    ],
+    edges: [
+      {
+        from: 'timeio',
+        to: 'src',
+        kind: 'request',
+        label: 'check',
+        packet: 'request',
+        packetTimeSlot: TIME_SLOT_1,
+        parallelOffsetY: -8,
+      },
+      {
+        from: 'src',
+        to: 'timeio',
+        kind: 'data',
+        label: 'new files',
+        packet: 'file',
+        packetTimeSlot: TIME_SLOT_2,
+        parallelOffsetY: 8,
+        labelBelow: true,
+      },
+      keepFilesEdge(TIME_SLOT_3),
+      importEdge(TIME_SLOT_4, true),
+    ],
+  },
+  mqtt: {
+    description:
+      'A device publishes messages to the time.IO MQTT broker. Each message is parsed into the database.',
+    nodes: [externalNode('src', mdiAccessPoint, 'Device', 60), timeio(), databaseRow],
+    edges: [
+      {
+        from: 'src',
+        to: 'timeio',
+        kind: 'data',
+        label: 'send message',
+        packet: 'message',
+        packetTimeSlot: TIME_SLOT_1,
+      },
+      importEdge(TIME_SLOT_2),
+    ],
+  },
+  ext_mqtt: {
+    description:
+      'A device publishes messages to an external MQTT broker. time.IO subscribes to the topic and parses each message into the database.',
+    nodes: [
+      externalNode('src', mdiAccessPoint, 'Device', 50),
+      externalNode('broker', mdiServerNetwork, 'Your MQTT broker', 190),
+      timeio(330),
+      { ...databaseRow, x: 470 },
+    ],
+    edges: [
+      {
+        from: 'src',
+        to: 'broker',
+        kind: 'data',
+        label: 'send message',
+        packet: 'message',
+        packetTimeSlot: TIME_SLOT_1,
+      },
+      {
+        from: 'broker',
+        to: 'timeio',
+        kind: 'data',
+        label: 'publish',
+        packet: 'message',
+        packetTimeSlot: TIME_SLOT_2,
+      },
+      importEdge(TIME_SLOT_3),
+    ],
+  },
+  http: {
+    description:
+      'A client posts files to a time.IO HTTP endpoint. time.IO stores them in an object storage bucket and parses them into the database.',
+    nodes: [externalNode('src', mdiLaptop, 'Your device', 60), timeio(), bucket, databaseStacked],
+    edges: [
+      {
+        from: 'src',
+        to: 'timeio',
+        kind: 'data',
+        label: 'send data',
+        packet: 'file',
+        packetTimeSlot: TIME_SLOT_1,
+      },
+      keepFilesEdge(TIME_SLOT_2),
+      importEdge(TIME_SLOT_3, true),
+    ],
+  },
+  ext_api: {
+    description:
+      'On a schedule, time.IO requests new data from an external web API and stores the observations in the database.',
+    schedule: true,
+    nodes: [externalNode('src', mdiApi, 'Web API', 60), timeio(), databaseRow],
+    edges: [
+      {
+        from: 'timeio',
+        to: 'src',
+        kind: 'request',
+        label: 'request',
+        packet: 'request',
+        packetTimeSlot: TIME_SLOT_1,
+        parallelOffsetY: -8,
+      },
+      {
+        from: 'src',
+        to: 'timeio',
+        kind: 'data',
+        label: 'data',
+        packet: 'message',
+        packetTimeSlot: TIME_SLOT_2,
+        parallelOffsetY: 8,
+        labelBelow: true,
+      },
+      importEdge(TIME_SLOT_3),
+    ],
+  },
+};
+
+const uid = useId();
+const LOOP_DURATION_MS = 4000;
+const phase = ref(0);
+const reducedMotion = ref(false);
+let stopLoop: (() => void) | null = null;
+
+onMounted(() => {
+  reducedMotion.value = prefersReducedMotion();
+  if (!reducedMotion.value) {
+    stopLoop = startAnimationLoop(LOOP_DURATION_MS, (value) => {
+      phase.value = value;
+    });
+  }
+});
+
+onBeforeUnmount(() => stopLoop?.());
+
+const flow = computed(() => FLOWS[props.type]);
+
+const internalArea = computed(() => {
+  const server = flow.value.nodes.find((node) => node.kind === 'timeio');
+  if (!server) return null;
+  return { x: server.x, y: -6, width: WIDTH + 6 - server.x, height: HEIGHT + 12 };
+});
+
+function edgeDistanceFromNodeCenter(node: FlowNode) {
+  return node.kind === 'timeio' ? 30 : 26;
+}
+
+const displayNodes = computed(() =>
+  flow.value.nodes.map((node) => ({
+    ...node,
+    labelOffset:
+      node.kind === 'timeio'
+        ? SERVER_BODY_BOTTOM_Y + TIMEIO_LABEL_BACKGROUND.textBaselineFromTop
+        : 28,
+  })),
+);
+
+function uprightTextAngle(radians: number) {
+  const degrees = (radians * 180) / Math.PI;
+  if (degrees > 90) return degrees - 180;
+  if (degrees < -90) return degrees + 180;
+  return degrees;
+}
+
+function easeInOut(t: number) {
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+}
+
+function packetProgress(edge: FlowEdge): number | null {
+  if (!edge.packetTimeSlot || reducedMotion.value) return null;
+  const [start, end] = edge.packetTimeSlot;
+  if (phase.value < start || phase.value > end) return null;
+  return (phase.value - start) / (end - start);
+}
+
+const geometry = computed(() =>
+  flow.value.edges.map((edge, index) => {
+    const from = flow.value.nodes.find((n) => n.id === edge.from)!;
+    const to = flow.value.nodes.find((n) => n.id === edge.to)!;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length;
+    const uy = dy / length;
+    const offset = edge.parallelOffsetY ?? 0;
+    const x1 = from.x + ux * edgeDistanceFromNodeCenter(from);
+    const y1 = from.y + uy * edgeDistanceFromNodeCenter(from) + offset;
+    const x2 = to.x - ux * edgeDistanceFromNodeCenter(to);
+    const y2 = to.y - uy * edgeDistanceFromNodeCenter(to) + offset;
+    return {
+      edge,
+      key: `${edge.from}-${edge.to}-${index}`,
+      x1,
+      y1,
+      x2,
+      y2,
+      labelX: (x1 + x2) / 2,
+      labelY: (y1 + y2) / 2,
+      labelAngle: uprightTextAngle(Math.atan2(y2 - y1, x2 - x1)),
+      labelDistanceFromLine: edge.labelBelow ? 11 : -5,
+    };
+  }),
+);
+
+const edges = computed(() =>
+  geometry.value.map((g) => ({
+    key: g.key,
+    kind: g.edge.kind,
+    label: g.edge.label,
+    x1: g.x1,
+    y1: g.y1,
+    x2: g.x2,
+    y2: g.y2,
+    labelX: g.labelX,
+    labelY: g.labelY,
+    labelAngle: g.labelAngle,
+    labelDistanceFromLine: g.labelDistanceFromLine,
+    active: packetProgress(g.edge) !== null,
+  })),
+);
+
+const packets = computed(() =>
+  geometry.value.flatMap((g) => {
+    const t = packetProgress(g.edge);
+    if (t === null || !g.edge.packet) return [];
+    const eased = easeInOut(t);
+    return [
+      {
+        key: g.key,
+        kind: g.edge.kind,
+        shape: g.edge.packet,
+        x: g.x1 + (g.x2 - g.x1) * eased,
+        y: g.y1 + (g.y2 - g.y1) * eased,
+        opacity: Math.min(1, t * 8, (1 - t) * 8),
+      },
+    ];
+  }),
+);
+
+const serverLedsOn = computed(() =>
+  flow.value.edges.some(
+    (edge) =>
+      edge.kind === 'data' &&
+      (edge.from === 'timeio' || edge.to === 'timeio') &&
+      packetProgress(edge) !== null,
+  ),
+);
+
+const schedulePulseProgress = computed(() => Math.min(1, phase.value / 0.12));
+</script>
+
+<style scoped lang="scss">
+.ingest-data-flow {
+  --flow-bg: #fff;
+  --flow-fg: #000;
+  --flow-blue: var(--q-primary);
+
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  margin: 0 auto;
+  overflow: hidden;
+  font-family: inherit;
+  color: var(--flow-fg);
+}
+
+:global(.body--dark) .ingest-data-flow {
+  --flow-bg: var(--q-dark);
+  --flow-fg: #fff;
+}
+
+.flow-internal-area {
+  fill: var(--flow-blue);
+  fill-opacity: 0.08;
+  stroke: var(--flow-blue);
+  stroke-width: 1.5;
+}
+
+.flow-node--internal .flow-icon {
+  fill: var(--flow-blue);
+}
+
+.flow-node--external .flow-icon {
+  fill: var(--flow-fg);
+}
+
+.flow-server-body {
+  fill: var(--flow-blue);
+}
+
+.flow-logo {
+  fill: #fff;
+}
+
+.flow-server-slot {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.flow-server-led {
+  fill: var(--flow-blue);
+  stroke: #fff;
+  stroke-width: 0.8;
+}
+
+.flow-server-led--on {
+  fill: #fff;
+}
+
+.flow-node-label,
+.flow-edge-label {
+  fill: var(--flow-fg);
+  text-anchor: middle;
+}
+
+.flow-node-label {
+  paint-order: stroke;
+  stroke: var(--flow-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.flow-timeio-label-background {
+  fill: var(--flow-bg);
+}
+
+.flow-edge-label {
+  font-size: 9.5px;
+}
+
+.flow-edge line {
+  stroke-width: 1.5;
+  transition: stroke-width 0.2s;
+}
+
+.flow-edge line.flow-edge--active {
+  stroke-width: 2.5;
+}
+
+.flow-edge--data line {
+  stroke: var(--flow-blue);
+}
+
+.flow-edge--request line {
+  stroke: var(--flow-fg);
+  stroke-dasharray: 4 3;
+}
+
+.flow-marker--data path {
+  fill: var(--flow-blue);
+}
+
+.flow-marker--request path {
+  fill: var(--flow-fg);
+}
+
+.flow-packet--data {
+  fill: var(--flow-blue);
+}
+
+.flow-packet-ring {
+  fill: var(--flow-bg);
+  stroke: var(--flow-fg);
+  stroke-width: 2;
+}
+
+.flow-schedule-face {
+  fill: var(--flow-bg);
+  stroke: var(--flow-fg);
+  stroke-width: 1.5;
+}
+
+.flow-schedule-pulse {
+  fill: none;
+  stroke: var(--flow-fg);
+  stroke-width: 1.5;
+}
+
+.flow-schedule-hand {
+  stroke: var(--flow-fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+</style>

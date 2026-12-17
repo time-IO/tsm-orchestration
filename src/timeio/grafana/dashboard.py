@@ -6,10 +6,10 @@ from timeio.grafana.typehints import DatasourceT, FolderT
 from typing import TYPE_CHECKING
 
 from timeio.grafana.utils import _exists
-from timeio.thing import Thing
 from timeio.grafana.utils import logger
 
 if TYPE_CHECKING:
+    from timeio.feta import Thing
     from timeio.grafana.api import TimeioGrafanaApi
 
 
@@ -151,7 +151,7 @@ class GrafanaDashboard:
         }
 
     @classmethod
-    def _observation_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+    def _observation_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
         return {
             "datasource": datasource,
             "editorMode": "code",
@@ -162,7 +162,7 @@ class GrafanaDashboard:
         }
 
     @classmethod
-    def _qaqc_query_target(cls, thing: ThingT, datasource: DatasourceT) -> dict:
+    def _qaqc_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
         return {
             "datasource": datasource,
             "editorMode": "code",
@@ -212,8 +212,12 @@ class GrafanaDashboard:
             "maxPerRow": 3,
             "repeat": "sta_datastream",
             "repeatDirection": "h",
+            "fieldConfig": {
+                "overrides": [self._show_qaqc_overrides()],
+            },
             "targets": [
                 self._sta_observation_query_target(thing, datasource),
+                self._sta_qaqc_query_target(thing, datasource),
             ],
             "title": "$sta_datastream",
             "type": "timeseries",
@@ -221,7 +225,7 @@ class GrafanaDashboard:
 
     @classmethod
     def _sta_observation_query_target(
-        cls, thing: ThingT, datasource: DatasourceT
+        cls, thing: Thing, datasource: DatasourceT
     ) -> dict:
         return {
             "datasource": datasource,
@@ -230,6 +234,17 @@ class GrafanaDashboard:
             "rawQuery": True,
             "rawSql": cls._sta_observation_sql(thing.uuid),
             "refId": "A",
+        }
+
+    @classmethod
+    def _sta_qaqc_query_target(cls, thing: Thing, datasource: DatasourceT) -> dict:
+        return {
+            "datasource": datasource,
+            "editorMode": "code",
+            "format": "time_series",
+            "rawQuery": True,
+            "rawSql": cls._sta_qaqc_sql(thing.uuid),
+            "refId": "B",
         }
 
     @staticmethod
@@ -352,6 +367,12 @@ class GrafanaDashboard:
     def _sta_links_info_sql(uuid: str) -> str:
         with open("timeio/grafana/sql/sta_links_info.sql", "r") as f:
             sql = f.read().format(uuid=uuid, sms_url=os.environ.get("SMS_URL", ""))
+        return sql
+
+    @staticmethod
+    def _sta_qaqc_sql(uuid: str) -> str:
+        with open("timeio/grafana/sql/sta_qaqc.sql", "r") as f:
+            sql = f.read().format(uuid=uuid)
         return sql
 
     @staticmethod

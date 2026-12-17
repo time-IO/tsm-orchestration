@@ -10,10 +10,10 @@ import psycopg
 from psycopg import sql
 from typing import cast, Literal
 
-from timeio.mqtt import AbstractHandler, MQTTMessage
+from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
 from timeio.databases import Database
 from timeio.feta import Thing
-from timeio.common import get_envvar, get_envvar_as_list, setup_logging
+from timeio.common import get_envvar
 from timeio.journaling import Journal
 from timeio.crypto import decrypt, get_crypt_key
 
@@ -43,25 +43,33 @@ STA_VIEW_FILES = (
 GRAFANA_VIEW_FILES = ("datastream_properties.sql", "sta_datastream_links.sql")
 VIEW_FILES = {
     "sta": [SQL_DIR / "sta_views" / f for f in STA_VIEW_FILES],
-    "sti": [SQL_DIR / "sta_views_internal" / f for f in STA_VIEW_FILES],
+    "sti": [SQL_DIR / "sta_views" / f for f in STA_VIEW_FILES],
     "grf": [SQL_DIR / "grafana_views" / f for f in GRAFANA_VIEW_FILES],
 }
 VIEW_LOCK_TIMEOUT = {"sta": "30s", "sti": "30s", "grf": "10s"}
+# sta_views/ serves both kinds; internal also exposes is_internal sources.
+VIEW_VISIBILITY = {
+    "sta": {"{cfg_visible}": "c.is_public", "{dev_visible}": "d.is_public"},
+    "sti": {
+        "{cfg_visible}": "(c.is_public OR c.is_internal)",
+        "{dev_visible}": "(d.is_public OR d.is_internal)",
+    },
+}
 # Bump to force a view redeploy after changes not covered by the version hash.
 VIEWS_REVISION = 1
 
 
+def render_view_sql(view: str, replacements: dict) -> str:
+    # Values are trusted config (no user input); quotes are escaped.
+    for key, value in replacements.items():
+        if key in view:
+            view = view.replace(key, value.replace("'", "''"))
+    return view
+
+
 class CreateThingInPostgresHandler(AbstractHandler):
     def __init__(self):
-        super().__init__(
-            topics=get_envvar_as_list("TOPIC"),
-            mqtt_broker=get_envvar("MQTT_BROKER"),
-            mqtt_user=get_envvar("MQTT_USER"),
-            mqtt_password=get_envvar("MQTT_PASSWORD"),
-            mqtt_client_id=get_envvar("MQTT_CLIENT_ID"),
-            mqtt_qos=get_envvar("MQTT_QOS", cast_to=int),
-            mqtt_clean_session=get_envvar("MQTT_CLEAN_SESSION", cast_to=bool),
-        )
+        super().__init__(**mqtt_settings_from_env())
         self.db = Database(get_envvar("DATABASE_URL"))
         self.dsmdb_dsn = get_envvar("DSMDB_DSN")
         self.views_digests = {k: self.hash_view_files(f) for k, f in VIEW_FILES.items()}
@@ -394,18 +402,14 @@ class CreateThingInPostgresHandler(AbstractHandler):
             "{target_schema}": target,
             "{sms_url}": os.environ.get("SMS_URL"),
             "{cv_url}": os.environ.get("CV_URL"),
+            **VIEW_VISIBILITY.get(kind, {}),
         }
         c.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(target)))
         # Fail fast instead of queueing the DROP/CREATE behind readers of the views.
         c.execute(f"SET lock_timeout TO '{VIEW_LOCK_TIMEOUT[kind]}'")
         for file in VIEW_FILES[kind]:
             logger.debug(f"deploy file: {file}")
-            view = file.read_text()
-            # Values are trusted config (no user input); quotes are escaped.
-            for key, value in replacements.items():
-                if key in view:
-                    view = view.replace(key, value.replace("'", "''"))
-            c.execute(view)
+            c.execute(render_view_sql(file.read_text(), replacements))
 
     def upsert_thing(self, thing) -> bool:
         """Returns True for insert and False for update"""
@@ -477,5 +481,4 @@ class CreateThingInPostgresHandler(AbstractHandler):
 
 
 if __name__ == "__main__":
-    setup_logging(get_envvar("LOG_LEVEL", "INFO"))
-    CreateThingInPostgresHandler().run_loop()
+    CreateThingInPostgresHandler.main()

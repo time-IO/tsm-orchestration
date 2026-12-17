@@ -2,6 +2,7 @@ import type { PaginatedResponse, QTableRequestPropPagination } from '@/services/
 import type { QTableColumn } from 'quasar';
 import type { IngestWithApiInfoRead } from '@/services/ingest/types';
 import type { ParserDetailedRead } from '@/services/parser_detailed/types';
+import { externalApiLabel } from '@/utils/external_api_utils';
 
 export const defaultPagination: QTableRequestPropPagination = {
   sortBy: 'name',
@@ -50,12 +51,6 @@ export const default_ingest_columns: QTableColumn[] = [
           return 'External MQTT';
         case 'http':
           return 'HTTP';
-        case 'sensoto':
-          return 'Sensoto';
-        case 'zentra':
-          return 'Zentra';
-        case 'myatmosphere':
-          return 'Palas MyAtmosphere Device Measurements';
         default:
           return 'Type not defined';
       }
@@ -110,31 +105,7 @@ export const default_ingest_external_api_columns: QTableColumn[] = [
     field: 'api_type',
     sortable: true,
     align: 'center',
-    format: (val) => {
-      if (!val) return '';
-      switch (val) {
-        case 'bosch':
-          return 'Bosch IoT';
-        case 'dwd':
-          return 'Deutscher Wetterdienst';
-        case 'nm':
-          return 'Neutron Monitor';
-        case 'ttn':
-          return 'The Things network';
-        case 'tsystems':
-          return 'TSystems';
-        case 'uba':
-          return 'Umweltbundesamt (UBA) Air Data';
-        case 'sensoto':
-          return 'Sensoto';
-        case 'zentra':
-          return 'Zentra';
-        case 'myatmosphere':
-          return 'Palas MyAtmosphere Device Measurements';
-        default:
-          return '';
-      }
-    },
+    format: (val) => (val ? (externalApiLabel(val) ?? '') : ''),
   },
   {
     name: 'created_at',
@@ -273,31 +244,8 @@ export const generateParserPath = (val: ParserDetailedRead) => {
   }
 };
 
-export const formatExternalApiType = (val: string | null) => {
-  if (!val) return '';
-  switch (val) {
-    case 'bosch':
-      return 'Bosch IoT';
-    case 'dwd':
-      return 'Deutscher Wetterdienst';
-    case 'nm':
-      return 'Neutron Monitor';
-    case 'ttn':
-      return 'The Things network';
-    case 'tsystems':
-      return 'TSystems';
-    case 'uba':
-      return 'Umweltbundesamt (UBA) Air Data';
-    case 'sensoto':
-      return 'Sensoto';
-    case 'zentra':
-      return 'Zentra';
-    case 'myatmosphere':
-      return 'Palas MyAtmosphere Device Measurements';
-    default:
-      return val;
-  }
-};
+export const formatExternalApiType = (val: string | null) =>
+  val ? (externalApiLabel(val) ?? val) : '';
 
 /**
  * Fetch every page of a paginated endpoint, so lists are not silently truncated

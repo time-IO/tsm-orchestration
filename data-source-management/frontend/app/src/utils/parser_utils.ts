@@ -20,3 +20,7 @@ export function parserDisplayName(
   if (parserType !== 'predefined') return name;
   return PREDEFINED_PARSER_DISPLAY_NAMES[name] ?? name;
 }
+
+export function showTimestampDocs() {
+  window.open('https://www.strfti.me/', '_blank');
+}

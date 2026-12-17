@@ -92,7 +92,7 @@ const globalOptions = {
 // ---------------------------------------------------------------------------
 
 const TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S';
-const PANDAS_DOCS_URL = 'https://pandas.pydata.org/docs/reference/api/pandas.Period.strftime.html';
+const TIMESTAMP_FORMAT_HELP_URL = 'https://www.strfti.me/';
 
 const makeFormData = (overrides: Partial<CsvParserFormData> = {}): CsvParserFormData => ({
   permission_group_id: 1,
@@ -619,7 +619,7 @@ describe('ParserFormCsv', () => {
       await findBtnsByIcon(wrapper, 'help_outline')[0]!.trigger('click');
 
       expect(openSpy).toHaveBeenCalledTimes(1);
-      expect(openSpy).toHaveBeenCalledWith(PANDAS_DOCS_URL, '_blank');
+      expect(openSpy).toHaveBeenCalledWith(TIMESTAMP_FORMAT_HELP_URL, '_blank');
     });
 
     it('shows the docs tooltip for the help button', () => {

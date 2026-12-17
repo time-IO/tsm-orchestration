@@ -19,4 +19,4 @@ JOIN public.sms_datastream_link dsl ON dma.id = dsl.device_mount_action_id
 LEFT JOIN public.sms_configuration_static_location_begin_action csl ON dma.configuration_id = csl.configuration_id
 LEFT JOIN public.sms_configuration_dynamic_location_begin_action cdl ON dma.configuration_id = cdl.configuration_id
 WHERE (cdl.configuration_id IS NOT NULL OR csl.configuration_id IS NOT NULL)
-    AND c.is_public AND d.is_public AND dp.property_uri <> '' AND dsl.datasource_id = '{tsm_schema}';
+    AND {cfg_visible} AND {dev_visible} AND dp.property_uri <> '' AND dsl.datasource_id = '{tsm_schema}';

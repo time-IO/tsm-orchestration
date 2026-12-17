@@ -11,7 +11,7 @@ requests~=2.32.3
 python-crontab==3.3.0
 croniter~=6.0.0
 pandas~=3.0.5
-saqc==2.10.0
+saqc==2.10.1
 cryptography>=46.0.1
 typing-extensions>=4.15.0
 paramiko~=4.0.0

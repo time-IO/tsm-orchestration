@@ -98,3 +98,31 @@ export type ParsingResult = {
   warnings: string[];
   is_valid: boolean;
 };
+
+export type IngestFlowType = 'sftp' | 'ext_sftp' | 'mqtt' | 'ext_mqtt' | 'http' | 'ext_api';
+
+export interface IngestOption {
+  name: string;
+  label: string;
+  description: string;
+  flow: IngestFlowType;
+  path?: string;
+  variants?: IngestVariant[];
+  helpText: string;
+  chooseIf: string[];
+}
+
+export interface IngestCluster {
+  name: string;
+  icon: string;
+  label: string;
+  description: string;
+  items: IngestOption[];
+}
+
+export interface IngestVariant {
+  name: string;
+  label: string;
+  path: string;
+  docsUrl?: string;
+}

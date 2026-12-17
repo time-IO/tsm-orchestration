@@ -2,7 +2,7 @@
 import os
 
 import pytest
-from timeio.crypto import decrypt, encrypt, get_crypt_key
+from timeio.crypto import decrypt, decrypt_optional, encrypt, get_crypt_key
 from cryptography.fernet import Fernet, InvalidToken
 
 
@@ -63,3 +63,13 @@ def test_decrypt(key, plaintext, ciphertext):
 def test_roundtrip_crypt(data):
     key = get_crypt_key()
     assert decrypt(encrypt(data, key), key) == data
+
+
+@pytest.mark.parametrize("token", [None, ""])
+def test_decrypt_optional_unset(token):
+    assert decrypt_optional(token, get_crypt_key()) is None
+
+
+def test_decrypt_optional_roundtrip(data):
+    key = get_crypt_key()
+    assert decrypt_optional(encrypt(data, key), key) == data
