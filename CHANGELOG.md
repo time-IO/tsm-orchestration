@@ -24,6 +24,7 @@ When adding a changelog entry, ensure the following:
 - Permission group search now finds all matching entries instead of already fetched entries only. The non-visible group prefix is excluded by the filter ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/859))
 
 ### Changed
+- New main builds are deployed automatically to the stage instance instead of the test instance ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/858))
 - The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
 - Change destination of timestamp format help button to strftime reference and sandbox ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849))
 - More consistent labels for external APIs across the Data Source Management ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/840))
