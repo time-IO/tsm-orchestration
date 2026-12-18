@@ -1,6 +1,8 @@
 from unittest.mock import MagicMock
 from uuid import UUID
 
+from fastapi_filters import FilterOperator
+
 from access_scope import AccessScope
 from dependencies import get_repo_permission_group
 from models import PermissionGroupRepository
@@ -46,3 +48,14 @@ def test_find_allowed_all_does_not_filter_superuser_by_membership():
 
     statement = session.exec.call_args.args[0]
     assert statement.whereclause is None
+
+
+def test_read_list_passes_name_search_to_repository(client, mock_user, override_repo):
+    repo = override_repo(get_repo_permission_group)
+    repo.find_allowed_all.return_value = []
+
+    response = client.get(f"{BASE_PATH}/", params={"name[ilike]": "%group%"})
+
+    assert response.status_code == 200
+    filters = repo.find_allowed_all.call_args.kwargs["filters"]
+    assert filters.filter_values == {"name": {FilterOperator.ilike: "%group%"}}
