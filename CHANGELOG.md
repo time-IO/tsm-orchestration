@@ -30,6 +30,7 @@ When adding a changelog entry, ensure the following:
 
 ### Added
 - QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
+- The MQTT client of MQTT ingests shows the message history and offers some filter options ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/833))
 
 ## [2026-11-27]
 
