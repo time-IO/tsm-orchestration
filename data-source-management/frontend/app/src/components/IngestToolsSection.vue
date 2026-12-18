@@ -171,7 +171,7 @@ const triggerOpen = ref(false);
 const grafanaLogo = publicAsset('icons/grafana_icon.png');
 const authStore = useAuthStore();
 const reparseOpen = ref(false);
-const showReparse = computed(() => !!reparseable && authStore.canReparse);
+const showReparse = computed(() => !!reparseable && authStore.isSuperuser);
 
 const visualizationUrl = computed(() =>
   uuid ? `${window.location.origin}/visualization/d/${encodeURIComponent(uuid)}?orgId=1` : '',
