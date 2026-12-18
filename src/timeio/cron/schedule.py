@@ -64,7 +64,6 @@ def new_schedule(interval: int) -> str:
 
     start_h = new_base_hour(interval)
     if interval < MINUTES_PER_DAY:
-        start_h = new_base_hour(interval)
         step_h = interval // MINUTES_PER_HOUR
         return f"{start_m} {start_h}-23/{step_h} * * *"
 
