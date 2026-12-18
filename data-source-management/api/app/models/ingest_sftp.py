@@ -10,6 +10,7 @@ class IngestSftpRead(IngestRead):
     password: str
     bucket_name: str
     fileserver_uri: str
+    ftps_uri: str
     parser: dict
     filename_pattern: str
 

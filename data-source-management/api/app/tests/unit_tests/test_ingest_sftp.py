@@ -35,6 +35,7 @@ def _sftp_dict(make_ingest_dict, **overrides):
         "password": "secret",
         "bucket_name": "ingest-sftp-bucket",
         "fileserver_uri": "sftp://fileserver.example.com",
+        "ftps_uri": "ftps://fileserver.example.com:40021",
         "filename_pattern": "*.csv",
         "parser": {"id": 1, "name": "Default Parser"},
     }
