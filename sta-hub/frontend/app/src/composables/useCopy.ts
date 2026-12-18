@@ -59,7 +59,7 @@ export function useCopy(target: MaybeRefOrGetter<CopyTarget>, text: MaybeRefOrGe
     tooltip.style.left = `${rect.left + rect.width / 2}px`;
     tooltip.style.top = `${rect.top - TOOLTIP_OFFSET_PX}px`;
 
-    // force a reflow so the enter transition starts from the hidden state
+    // force browser to calculate styles as a side effect
     void tooltip.offsetWidth;
     tooltip.classList.add('copy-tooltip--visible');
   }

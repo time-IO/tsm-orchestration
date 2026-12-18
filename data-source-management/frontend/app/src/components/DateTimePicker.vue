@@ -3,11 +3,12 @@
     v-model="model"
     :label="label"
     :class="!Dark.isActive && 'bg-white'"
-    mask="####-##-## ##:##:##"
-    placeholder="YYYY-MM-DD HH:mm:ss"
+    :mask="dateTimePickerInputMask"
+    :placeholder="dateTimePickerFormat"
     dense
     outlined
     hide-bottom-space
+    v-bind="$attrs"
   >
     <template #append>
       <q-icon name="edit_calendar" class="cursor-pointer q-ml-xs text-primary text-grey-8">
@@ -38,7 +39,7 @@
               <q-tab-panel name="date" class="q-pa-none column no-wrap">
                 <q-date
                   v-model="draft"
-                  :mask="dateTimeMask"
+                  :mask="dateTimePickerFormat"
                   class="full-width col"
                   flat
                   square
@@ -49,7 +50,7 @@
               <q-tab-panel name="time" class="q-pa-none column no-wrap">
                 <q-time
                   v-model="draft"
-                  :mask="dateTimeMask"
+                  :mask="dateTimePickerFormat"
                   class="full-width col"
                   format24h
                   with-seconds
@@ -80,6 +81,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { dateTimePickerFormat, dateTimePickerInputMask } from '@/utils/time_utils';
 import { Dark, date } from 'quasar';
 
 const { label = 'Select begin date' } = defineProps<{
@@ -88,15 +90,13 @@ const { label = 'Select begin date' } = defineProps<{
 
 const model = defineModel<string | undefined | null>();
 
-const dateTimeMask = 'YYYY-MM-DD HH:mm:ss';
-
 const popup = ref(false);
 const draft = ref<string | null>(null);
 const activeTab = ref<'date' | 'time'>('date');
 
 function initPicker() {
   activeTab.value = 'date';
-  draft.value = model.value || date.formatDate(new Date(), dateTimeMask);
+  draft.value = model.value || date.formatDate(new Date(), dateTimePickerFormat);
 }
 
 function confirm() {

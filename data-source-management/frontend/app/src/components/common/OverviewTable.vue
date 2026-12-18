@@ -3,7 +3,7 @@
     <div class="row no-wrap items-center q-mb-sm" style="gap: 8px">
       <slot name="toolbar" />
       <q-space />
-      <q-btn flat icon="view_column" label="Columns" color="blue-grey-6">
+      <q-btn v-if="columnToggle" flat icon="view_column" label="Columns" color="blue-grey-6">
         <q-menu>
           <q-list style="min-width: 180px">
             <q-item dense clickable @click="toggleAll">
@@ -88,7 +88,9 @@
             ]"
             :style="`width: ${headerWidth(col.name)}; user-select: none;`"
           >
-            <span class="overview-table__label" :title="col.label">{{ col.label }}</span>
+            <span class="overview-table__label" :title="showTooltips ? col.label : undefined">{{
+              col.label
+            }}</span>
             <span
               v-if="isResizable(col.name)"
               class="col-resize-handle"
@@ -119,6 +121,7 @@
               ['action', 'created_by'].includes(col.name) ? 'text-center' : 'text-left',
               { 'col-highlight': col.name === highlightedCol },
             ]"
+            @click="emit('cell-click', col.name, props.row)"
           >
             <template v-if="col.name === 'action'">
               <slot name="actions" :row="props.row" :open-delete-dialog="openDeleteDialog" />
@@ -140,7 +143,7 @@
                 <span style="display: inline-flex; align-items: center; max-width: 100%">
                   <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">
                     {{ col.value }}
-                    <q-tooltip>
+                    <q-tooltip v-if="showTooltips">
                       <slot name="value-tooltip" :col="col" :row="props.row">{{ col.value }}</slot>
                     </q-tooltip>
                   </span>
@@ -155,6 +158,7 @@
                   >
                     <q-tooltip>Copy UUID</q-tooltip>
                   </q-btn>
+                  <slot name="value-append" :col="col" :row="props.row" />
                 </span>
               </div>
               <span v-else class="text-grey-6"> N/A </span>
@@ -210,6 +214,8 @@ const {
   tableStyle = '',
   rowKey = 'id',
   rowsPerPageOptions = [10, 25, 50, 100, 200],
+  columnToggle = true,
+  showTooltips = true,
 } = defineProps<{
   rows: Row[];
   loading: boolean;
@@ -223,6 +229,8 @@ const {
   tableStyle?: string;
   rowsPerPageOptions?: number[];
   rowKey?: string;
+  columnToggle?: boolean;
+  showTooltips?: boolean;
 }>();
 
 const pagination = defineModel<QTableRequestPropPagination | undefined>('pagination');
@@ -232,6 +240,7 @@ const emit = defineEmits<{
   request: [props: QTableRequestProp];
   // `closeDialog` lets the parent decide when the confirm dialog is closed
   delete: [id: number | null, closeDialog: () => void];
+  'cell-click': [colName: string, row: Row];
 }>();
 const tableRef = ref();
 
@@ -420,7 +429,7 @@ const columnOptions = computed(() =>
 const savedColumns = sessionStorage.getItem(visibleColumnsStorageKey);
 
 const visibleColumns = ref<string[]>(
-  savedColumns ? JSON.parse(savedColumns) : columns.map((c) => c.name),
+  savedColumns && columnToggle ? JSON.parse(savedColumns) : columns.map((c) => c.name),
 );
 
 function setVisibleColumns(newVisibleColumns: string[]) {
@@ -481,6 +490,20 @@ thead th {
 
 .overview-table :deep(thead th) {
   position: relative;
+}
+
+/*
+ * In Firefox, the overlay scrollbar of the virtual scroll covers the last column's resize handle,
+ * so the handle moves left
+ */
+@supports (-moz-appearance: none) {
+  .overview-table--virtual :deep(thead th:last-child) .col-resize-handle {
+    right: 12px;
+  }
+
+  .overview-table--virtual :deep(thead th:last-child:has(.col-resize-handle)) {
+    padding-right: 36px;
+  }
 }
 
 .overview-table--virtual :deep(thead tr th) {
