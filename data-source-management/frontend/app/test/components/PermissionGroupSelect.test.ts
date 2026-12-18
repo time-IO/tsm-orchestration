@@ -71,7 +71,7 @@ describe('PermissionGroupSelect', () => {
       await mountSelect();
 
       expect(dispatchGetListMock).toHaveBeenCalledTimes(1);
-      expect(dispatchGetListMock).toHaveBeenCalledWith(1, PAGE_SIZE);
+      expect(dispatchGetListMock).toHaveBeenCalledWith(1, PAGE_SIZE, undefined);
     });
 
     it('passes the fetched items as options to the select', async () => {
@@ -162,9 +162,13 @@ describe('PermissionGroupSelect', () => {
 
     it('filters the options case-insensitively by name', async () => {
       const wrapper = await mountSelect();
+      dispatchGetListMock.mockResolvedValueOnce({
+        total: 2,
+        items: [makeGroup(1, 'UFZ: Alpha'), makeGroup(3, 'Other: alphabet')],
+      });
 
       const update = emitFilter(wrapper, 'ALPHA');
-      await wrapper.vm.$nextTick();
+      await flushPromises();
 
       expect(update).toHaveBeenCalledTimes(1);
       expect(getOptions(wrapper).map((o) => o.id)).toEqual([1, 3]);
@@ -172,23 +176,34 @@ describe('PermissionGroupSelect', () => {
 
     it('shows all options again for an empty search term', async () => {
       const wrapper = await mountSelect();
+      dispatchGetListMock.mockResolvedValueOnce({ total: 1, items: [makeGroup(2, 'UFZ: Beta')] });
       emitFilter(wrapper, 'beta');
-      await wrapper.vm.$nextTick();
+      await flushPromises();
       expect(getOptions(wrapper)).toHaveLength(1);
 
       emitFilter(wrapper, '');
-      await wrapper.vm.$nextTick();
+      await flushPromises();
 
       expect(getOptions(wrapper)).toHaveLength(3);
     });
 
     it('shows no options when nothing matches', async () => {
       const wrapper = await mountSelect();
+      dispatchGetListMock.mockResolvedValueOnce({ total: 0, items: [] });
 
       emitFilter(wrapper, 'does_not_exist');
-      await wrapper.vm.$nextTick();
+      await flushPromises();
 
       expect(getOptions(wrapper)).toEqual([]);
+    });
+
+    it('sends the search term to the API', async () => {
+      const wrapper = await mountSelect();
+
+      emitFilter(wrapper, 'alpha');
+      await flushPromises();
+
+      expect(dispatchGetListMock).toHaveBeenLastCalledWith(1, PAGE_SIZE, 'alpha');
     });
   });
 
@@ -234,7 +249,7 @@ describe('PermissionGroupSelect', () => {
       await flushPromises();
 
       expect(dispatchGetListMock).toHaveBeenCalledTimes(2);
-      expect(dispatchGetListMock).toHaveBeenLastCalledWith(2, PAGE_SIZE);
+      expect(dispatchGetListMock).toHaveBeenLastCalledWith(2, PAGE_SIZE, undefined);
       expect(getOptions(wrapper)).toHaveLength(60);
       expect(refresh).toHaveBeenCalledTimes(1);
     });

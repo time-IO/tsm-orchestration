@@ -20,6 +20,8 @@ When adding a changelog entry, ensure the following:
 - Fixed label for end date form field in dialog to trigger external api sync ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849)) 
 - Quality control no longer misses data from external API syncs ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/851))
 - QC results for a new target datastream no longer end up in another ingest ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/838))
+- 'Pandas read csv' now has an effect on previewed data in the parser validation ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/860))
+- Permission group search now finds all matching entries instead of already fetched entries only. The non-visible group prefix is excluded by the filter ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/859))
 
 ### Changed
 - The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
@@ -29,6 +31,7 @@ When adding a changelog entry, ensure the following:
 
 ### Added
 - QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
+- The MQTT client of MQTT ingests shows the message history and offers some filter options ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/833))
 - Overview of SFTP ingests shows FTPS URI ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/861))
 
 ## [2026-11-27]
