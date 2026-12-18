@@ -217,7 +217,16 @@ class PermissionGroupRepository(BaseRepository):
             )
 
         if filters:
-            statement = apply_filters(statement, filters)
+            name_substring_start_identifier = func.strpos(self.model.name, ":") + 1
+            statement = apply_filters(
+                statement,
+                filters,
+                additional={
+                    "name": func.substr(
+                        self.model.name, name_substring_start_identifier
+                    )
+                },
+            )
 
         items = self.session.exec(statement).all()
         return apply_sort_list(items, sort_by) if sort_by else items

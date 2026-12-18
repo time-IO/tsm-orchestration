@@ -3,7 +3,7 @@
     filled
     v-model="model"
     v-bind="$attrs"
-    :options="filteredOptions"
+    :options="fetchedOptions"
     @filter="filterOptions"
     :label="label ? label : 'Permission Group *'"
     @virtual-scroll="onVirtualScroll"
@@ -43,8 +43,8 @@ const pageSize = ref(50); // or your desired page size
 const paginationTotal = ref(0);
 const paginationLoading = ref(false);
 const allPagesFetched = ref(false);
+const searchTerm = ref('');
 
-const filteredOptions = ref<PermissionGroup[]>([]);
 const fetchedOptions = ref<PermissionGroup[]>([]);
 
 onMounted(async () => {
@@ -65,23 +65,25 @@ function includeItemIfMissing() {
     const isItemMissing = !fetchedOptions.value.some((option) => option.id === preselectedItem.id);
     if (isItemMissing) {
       fetchedOptions.value = [...fetchedOptions.value, preselectedItem];
-
-      filteredOptions.value = [...fetchedOptions.value];
     }
   }
 }
 
 async function fetchOptions(page = 1) {
-  if (paginationLoading.value || allPagesFetched.value) return;
+  if (page > 1 && (paginationLoading.value || allPagesFetched.value)) return;
 
   paginationLoading.value = true;
   try {
-    const response = await permissionGroupStore.dispatchGetList(page, pageSize.value);
+    const response = await permissionGroupStore.dispatchGetList(
+      page,
+      pageSize.value,
+      searchTerm.value || undefined,
+    );
     paginationTotal.value = response.total;
     const newItems = response.items;
 
     // Only add new items if not already included (avoid duplicates)
-    const currentIds = new Set(fetchedOptions.value.map((i) => i.id));
+    const currentIds = new Set(page === 1 ? [] : fetchedOptions.value.map((i) => i.id));
     const uniqueNewItems = newItems.filter((item) => !currentIds.has(item.id));
 
     if (page === 1) {
@@ -89,12 +91,9 @@ async function fetchOptions(page = 1) {
     } else {
       fetchedOptions.value = [...fetchedOptions.value, ...uniqueNewItems];
     }
-    filteredOptions.value = [...fetchedOptions.value];
 
     // If loaded items < page size, we've reached the end
-    if (newItems.length < pageSize.value) {
-      allPagesFetched.value = true;
-    }
+    allPagesFetched.value = newItems.length < pageSize.value;
     currentPage.value = page + 1;
   } catch {
     $q.notify({
@@ -108,22 +107,13 @@ async function fetchOptions(page = 1) {
 }
 
 // Initial load (page 1)
-function filterOptions(val: string, update: (cb: () => void) => void) {
-  if (val === '') {
-    update(() => {
-      filteredOptions.value = [...fetchedOptions.value];
-    });
-    return;
+async function filterOptions(val: string, update: (cb: () => void) => void) {
+  if (val !== searchTerm.value) {
+    searchTerm.value = val;
+    await fetchOptions(1);
   }
-
-  // For search, fetch fresh from API with search term if backend supports it,
-  // OR do client-side filtering (below), but reset pagination
-  update(() => {
-    const needle = val.toLowerCase();
-    filteredOptions.value = fetchedOptions.value.filter((v) =>
-      v.name.toLowerCase().includes(needle),
-    );
-  });
+  // end field's loading state
+  update(() => {});
 }
 
 async function onVirtualScroll({ to, ref }: { to: number; ref?: { refresh: () => void } }) {

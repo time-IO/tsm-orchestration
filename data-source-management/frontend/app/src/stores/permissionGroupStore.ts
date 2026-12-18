@@ -10,8 +10,8 @@ export const usePermissionGroupStore = defineStore('permissionGroupStore', {
   getters: {},
 
   actions: {
-    async dispatchGetList(page?: number, size?: number) {
-      const response = await API.permissionGroup.getList(page, size);
+    async dispatchGetList(page?: number, size?: number, search?: string) {
+      const response = await API.permissionGroup.getList(page, size, search);
       this.permissionGroups = response.data.items;
       return response.data;
     },
