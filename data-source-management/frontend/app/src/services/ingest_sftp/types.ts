@@ -16,6 +16,7 @@ export type IngestSftpPublic = {
   password: string;
   bucket_name: string;
   fileserver_uri: string;
+  ftps_uri: string;
   parser: ParserRead;
 };
 

@@ -60,10 +60,34 @@
 
                 <q-item>
                   <q-item-section>
-                    <q-item-label>Fileserver URI</q-item-label>
+                    <q-item-label>Fileserver URIs</q-item-label>
                     <div class="row items-center">
+                      <q-chip
+                        dense
+                        square
+                        size="sm"
+                        class="q-ml-none"
+                        color="blue-grey-3"
+                        text-color="white"
+                      >
+                        SFTP
+                      </q-chip>
                       <q-item-label caption>{{ item.fileserver_uri }}</q-item-label>
-                      <copy-btn title="Copy fileserver URI" :text-to-copy="item.fileserver_uri" />
+                      <copy-btn title="Copy SFTP URI" :text-to-copy="item.fileserver_uri" />
+                    </div>
+                    <div class="row items-center">
+                      <q-chip
+                        dense
+                        square
+                        size="sm"
+                        class="q-ml-none"
+                        color="blue-grey-3"
+                        text-color="white"
+                      >
+                        FTPS
+                      </q-chip>
+                      <q-item-label caption>{{ item.ftps_uri }}</q-item-label>
+                      <copy-btn title="Copy FTPS URI" :text-to-copy="item.ftps_uri" />
                     </div>
                   </q-item-section>
                 </q-item>
