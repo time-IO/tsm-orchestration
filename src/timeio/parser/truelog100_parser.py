@@ -1,6 +1,7 @@
 from copy import deepcopy
 import re
 import logging
+from typing import Any
 
 import pandas as pd
 
@@ -43,7 +44,9 @@ class TrueLog100Parser(CsvParser):
     Unrepairable short rows are skipped with a warning and original line number.
     """
 
-    def __init__(self):
+    def __init__(self, settings: dict[str, Any] | None = None):
+        if settings:
+            raise TypeError("TrueLog100Parser has fixed settings")
         super().__init__(deepcopy(DEFAULT_SETTINGS))
 
     @staticmethod

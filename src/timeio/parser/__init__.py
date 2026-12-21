@@ -14,7 +14,7 @@ from timeio.parser.mqtt_devices.chirpstack_generic import ChirpStackGenericParse
 from timeio.parser.mqtt_devices.ydoc_ml_417 import YdocMl417Parser
 from timeio.parser.mqtt_devices.quaesta import QuaestaParser
 
-_parser_map = {
+_parser_map: dict[str, type[AbcParser]] = {
     "csv": CsvParser,
     "truelog100": TrueLog100Parser,
     "json": JsonParser,
@@ -27,19 +27,11 @@ _parser_map = {
 }
 
 
-def get_parser(
-    parser_type: str, settings: dict[str, Any] | None
-) -> CsvParser | JsonParser | MqttParser | SoilcanParser:
+def get_parser(parser_type: str, settings: dict[str, Any] | None = None) -> AbcParser:
     """Get initialized parser by name."""
 
     klass = _parser_map.get(parser_type)
     if klass is None:
         raise NotImplementedError(f"parser {parser_type!r} not known")
 
-    if klass is TrueLog100Parser:
-        return klass()
-
-    if issubclass(klass, PandasParser):
-        return klass(settings or {})
-
-    return klass()
+    return klass(settings=settings)

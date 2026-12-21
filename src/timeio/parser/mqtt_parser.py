@@ -38,7 +38,9 @@ class Observation:
 
 
 class MqttParser(AbcParser):
-    def __init__(self):
+    def __init__(self, settings: dict[str, Any] | None = None):
+        if settings:
+            raise TypeError(f"{type(self).__name__} has fixed settings")
         self.logger = logging.getLogger(self.__class__.__qualname__)
         self._start_date = None
         self._end_date = None

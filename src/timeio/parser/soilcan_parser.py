@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 
 from pathlib import Path
-from typing import Any, TypedDict, Literal
+from typing import Any
 
 import pandas as pd
 
@@ -26,16 +26,13 @@ TABLE_MAP = {
 }
 
 
-class SoilcanParserSetting(TypedDict):
-    type: Literal["operating-parameters", "sensor-data", "weighing-data"]
-    header: bool
-
-
 class SoilcanParser(PandasParser):
     is_binary = True
 
-    def __init__(self, settings: SoilcanParserSetting):
-        settings = settings.copy()
+    def __init__(self, settings: dict[str, Any] | None = None):
+        settings = dict(settings or {})
+        if settings.get("type") not in TABLE_MAP or "header" not in settings:
+            raise ValueError("Soilcan requires a valid table type and header setting")
 
         self.table_no = TABLE_MAP[settings.pop("type")]
         include_header = settings.pop("header")

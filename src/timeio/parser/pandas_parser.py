@@ -21,10 +21,10 @@ from timeio.errors import ParsingError
 
 
 class PandasParser(AbcParser):
-    def __init__(self, settings: dict[str, Any]):
+    def __init__(self, settings: dict[str, Any] | None = None):
         super().__init__()
         self.logger = logging.getLogger(self.__class__.__qualname__)
-        self.settings = settings
+        self.settings = settings or {}
         self.logger.debug(
             f"parser settings in use with {self.__class__.__name__}: {self.settings}"
         )

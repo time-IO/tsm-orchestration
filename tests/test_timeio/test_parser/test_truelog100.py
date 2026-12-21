@@ -53,15 +53,9 @@ def test_parsing_output():
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
 
-def test_fixed_settings_ignore_factory_parameters():
-    parser = get_parser(
-        "truelog100", {"delimiter": ";", "header": 0, "timezone": "UTC"}
-    )
-    df = parser.do_parse(TIMESTAMP + ",1.25" * 60, "project", "thing")
-    assert df.shape == (1, 60)
-    assert (df.iloc[0] == 1.25).all()
-    assert df.index[0] == pd.Timestamp("2025-09-13 03:54:37", tz="Etc/GMT-1")
-    assert str(df.index.tz) == "Etc/GMT-1"
+def test_fixed_settings_reject_factory_parameters():
+    with pytest.raises(TypeError, match="fixed settings"):
+        get_parser("truelog100", {"timezone": "UTC"})
 
 
 def test_constructor_accepts_no_user_settings():
