@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-import pandas as pd
-
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
@@ -39,26 +37,6 @@ class ParserResult:
 
     def skipped_summary(self) -> str:
         return ", ".join(f"{n} {what}" for what, n in self.skipped.items())
-
-
-def _date_range(
-    observations: list[ObservationPayloadT],
-) -> tuple[str | None, str | None]:
-    """Compare only emitted times, parsing each distinct timestamp once."""
-    if not observations:
-        return None, None
-    times = dict.fromkeys(ob["result_time"] for ob in observations)
-    start = end = None
-    for value in times:
-        timestamp = pd.Timestamp(value)
-        if pd.isna(timestamp):
-            raise ValueError("empty timestamp")
-        if start is None or timestamp < start:
-            start = timestamp
-        if end is None or timestamp > end:
-            end = timestamp
-    assert start is not None and end is not None
-    return start.isoformat(), end.isoformat()
 
 
 class AbcParser(ABC):

@@ -12,9 +12,10 @@ from abc import abstractmethod
 from typing import Any, cast
 from datetime import datetime
 
+import numpy as np
 import pandas as pd
 
-from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult, _date_range
+from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult
 from timeio.parser.typehints import ObservationPayloadT
 from timeio.common import ObservationResultType
 from timeio.errors import ParsingError
@@ -64,16 +65,21 @@ class PandasParser(AbcParser):
 
     def parse(self, rawdata: Any, context: ParserContext) -> ParserResult:
         df = self.do_parse(rawdata, context.project_name, context.thing_uuid)
-        observations = self.to_observations(df, context.origin, context.parser_uuid)
+        observations, emitted = self._convert(df, context.origin, context.parser_uuid)
         result = ParserResult(observations, row_count=len(df))
-        try:
-            result.start_date, result.end_date = _date_range(observations)
-        except (ValueError, TypeError, OverflowError) as exc:
+        if not observations:
+            return result
+
+        # Use the native index without reparsing serialized observation times.
+        times = df.index if emitted.all() else df.index[emitted]
+        if times.hasnans:
             self.logger.warning(
-                "Could not determine time range of thing %s: %s",
+                "Could not determine time range of thing %s: empty timestamp",
                 context.thing_uuid,
-                exc,
             )
+            return result
+        result.start_date = times.min().isoformat()
+        result.end_date = times.max().isoformat()
         return result
 
     @abstractmethod
@@ -85,14 +91,17 @@ class PandasParser(AbcParser):
     def to_observations(
         self, data: pd.DataFrame, origin: str, parser_uuid: str | None = None
     ) -> list[ObservationPayloadT]:
+        observations, _ = self._convert(data, origin, parser_uuid)
+        return observations
+
+    def _convert(
+        self, data: pd.DataFrame, origin: str, parser_uuid: str | None
+    ) -> tuple[list[ObservationPayloadT], np.ndarray]:
+        """Keep original row positions through mixed-type splits and missing-value removal."""
         observations = []
-
-        data = data.copy()
-
-        data.index.name = "result_time"
-        data.index = data.index.map(lambda ts: ts.isoformat())
-
-        to_process = [val for _, val in data.items()]
+        emitted = np.zeros(len(data), dtype=bool)
+        times = data.index.map(lambda ts: ts.isoformat()).rename("result_time")
+        to_process = [val for _, val in data.reset_index(drop=True).items()]
 
         while to_process:
             chunk = to_process.pop()
@@ -131,6 +140,12 @@ class PandasParser(AbcParser):
 
             # we don't want to write NaN
             chunk = chunk.dropna()
+            if len(chunk) == len(data):
+                emitted[:] = True
+                chunk.index = times
+            else:
+                emitted[chunk.index] = True
+                chunk.index = times.take(chunk.index)
             # add metadata
             chunk = chunk.reset_index()
             chunk["result_type"] = result_type
@@ -145,4 +160,4 @@ class PandasParser(AbcParser):
             )
 
             observations.extend(chunk.to_dict(orient="records"))
-        return observations
+        return observations, emitted

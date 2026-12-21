@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult, _date_range
+import pandas as pd
+
+from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult
 from timeio.journaling import Journal
 from timeio.common import ObservationResultType
 from timeio.parser.typehints import ObservationPayloadT
@@ -34,6 +36,26 @@ class Observation:
             raise ValueError("None is not allowed as observation value.")
         if isinstance(self.value, float) and math.isnan(self.value):
             raise ValueError("NaN is not allowed as observation value.")
+
+
+def _date_range(
+    observations: list[ObservationPayloadT],
+) -> tuple[str | None, str | None]:
+    """Compare only emitted times, parsing each distinct timestamp once."""
+    if not observations:
+        return None, None
+    times = dict.fromkeys(ob["result_time"] for ob in observations)
+    start = end = None
+    for value in times:
+        timestamp = pd.Timestamp(value)
+        if pd.isna(timestamp):
+            raise ValueError("empty timestamp")
+        if start is None or timestamp < start:
+            start = timestamp
+        if end is None or timestamp > end:
+            end = timestamp
+    assert start is not None and end is not None
+    return start.isoformat(), end.isoformat()
 
 
 class MqttParser(AbcParser):
