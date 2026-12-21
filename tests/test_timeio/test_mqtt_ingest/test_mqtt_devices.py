@@ -1,5 +1,7 @@
 #! /usr/bin/env python
 
+from copy import deepcopy
+
 import pytest
 from datetime import datetime
 from timeio.parser.mqtt_devices.campbell_cr6 import CampbellCr6Parser
@@ -157,7 +159,9 @@ def test_campbell_parser_skips_null_values():
 def test_device_parsers_report_date_range(parser_type, raw, start, end):
     parser = get_parser(parser_type, None)
     origin = "mqtt_ingest/user/logger/data/jsn"
+    original = deepcopy(raw)
     observations = parser.to_observations(parser.do_parse(raw, origin), "thing-uuid")
+    assert raw == original
     assert observations
     assert parser.start_date == start
     assert parser.end_date == end

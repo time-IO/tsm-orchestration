@@ -51,7 +51,7 @@ class QuaestaParser(MqttParser):
             return self.ignore(f"message type is {msg_type!r}, not 'dataCRNS'")
         try:
             timestamp = datetime.strptime(
-                rawdata.pop("timestampISO8601"), "%Y-%m-%dT%H:%M:%SZ"
+                rawdata["timestampISO8601"], "%Y-%m-%dT%H:%M:%SZ"
             )
         except KeyError as e:
             raise ParsingError("Message must contain 'timestampISO8601'") from e
@@ -67,6 +67,7 @@ class QuaestaParser(MqttParser):
                 "stationID",
                 "loggerID",
                 "type",
+                "timestampISO8601",
                 "timestampEpoch",
                 "dataSelect",
                 "recordNum",
