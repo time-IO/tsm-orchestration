@@ -97,12 +97,12 @@ class PandasParser(AbcParser):
         while to_process:
             chunk = to_process.pop()
             col = str(chunk.name)
-            if pd.api.types.is_numeric_dtype(chunk):
+            if pd.api.types.is_bool_dtype(chunk):
+                chunk.name = "result_boolean"
+                result_type = ObservationResultType.Bool
+            elif pd.api.types.is_numeric_dtype(chunk):
                 chunk.name = "result_number"
                 result_type = ObservationResultType.Number
-            elif pd.api.types.is_bool_dtype(chunk):
-                chunk.name = "result_bool"
-                result_type = ObservationResultType.Bool
             elif pd.api.types.is_object_dtype(chunk) or pd.api.types.is_string_dtype(
                 chunk
             ):

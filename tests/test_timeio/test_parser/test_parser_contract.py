@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
+from timeio.common import ObservationResultType
 from timeio.errors import ParsingError
 from timeio.parser import ParserContext, ParserResult, get_parser
 
@@ -67,6 +68,16 @@ def test_json_range_uses_only_emitted_values_and_is_independent_of_order():
     assert result.observation_count == 3
     assert result.start_date == "2025-01-01T00:00:00+00:00"
     assert result.end_date == "2025-01-03T00:00:00+00:00"
+
+
+def test_json_boolean_uses_observation_boolean_field():
+    result = get_parser("json").parse(
+        '{"Datetime":"2025-01-01T00:00:00","flag":false}', FILE
+    )
+    (ob,) = result.observations
+    assert ob["result_type"] == ObservationResultType.Bool
+    assert ob["result_boolean"] is False
+    assert "result_number" not in ob
 
 
 def test_reused_parser_diagnostics_are_independent_after_failures_and_ignored_messages():
