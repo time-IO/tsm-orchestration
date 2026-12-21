@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from timeio.errors import EmptyDataError
-from timeio.parser import CsvParser, TrueLog100Parser, get_parser
+from timeio.parser import ParserContext, CsvParser, TrueLog100Parser, get_parser
 
 SETTINGS = {
     "timezone": "Etc/GMT-1",
@@ -92,8 +92,13 @@ def test_missing_sensor_groups(missing):
     pd.testing.assert_frame_equal(
         actual, CsvParser(SETTINGS).do_parse(expected, "project", "thing")
     )
-    assert parser.start_date == "2025-09-13T03:54:37+01:00"
-    assert parser.end_date == parser.start_date
+    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    assert result.row_count == 1
+    assert result.observation_count == 5 * (12 - len(missing))
+    if len(missing) == 12:
+        assert result.start_date is result.end_date is None
+    else:
+        assert result.start_date == result.end_date == "2025-09-13T03:54:37+01:00"
 
 
 def test_blank_lines_and_complete_rows():
@@ -123,20 +128,19 @@ def test_unrepairable_rows_are_skipped_with_warning(row, caplog):
     parser = TrueLog100Parser()
 
     with caplog.at_level("WARNING", logger="timeio.parser.truelog100_parser"):
-        df = parser.do_parse(rawdata, "project", "thing")
+        result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
 
-    assert df.shape == (2, 63)
-    assert (df.iloc[0].loc[1:60] == 1.25).all()
-    assert (df.iloc[1].loc[1:60] == 2.5).all()
-    assert df[61].tolist() == [1234, 1234]
-    assert df[62].tolist() == [7, 7]
-    assert df[63].tolist() == [6.38, 6.38]
-    assert df.index.tolist() == [
-        pd.Timestamp("2025-09-13 03:44:37", tz="Etc/GMT-1"),
-        pd.Timestamp("2025-09-13 04:04:37", tz="Etc/GMT-1"),
-    ]
-    assert parser.start_date == "2025-09-13T03:44:37+01:00"
-    assert parser.end_date == "2025-09-13T04:04:37+01:00"
+    assert result.row_count == 2
+    assert result.observation_count == 126
+    assert result.start_date == "2025-09-13T03:44:37+01:00"
+    assert result.end_date == "2025-09-13T04:04:37+01:00"
+    for timestamp, value in [(result.start_date, 1.25), (result.end_date, 2.5)]:
+        row = {
+            int(ob["datastream_pos"]): ob["result_number"]
+            for ob in result.observations
+            if ob["result_time"] == timestamp
+        }
+        assert [row[i] for i in range(1, 64)] == [value] * 60 + [1234, 7, 6.38]
     warnings = [
         record
         for record in caplog.records
@@ -172,8 +176,9 @@ def test_attached_sample():
     assert row.loc[16:30].isna().all()
     assert row.loc[31:35].tolist() == [12189, 13.23, 24.69, 17.438, 5.33]
     assert row[60] == 5.36
-    assert parser.start_date == "2025-09-13T02:44:37+01:00"
-    assert parser.end_date == "2025-09-13T14:04:37+01:00"
+    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    assert result.start_date == "2025-09-13T02:44:37+01:00"
+    assert result.end_date == "2025-09-13T14:04:37+01:00"
 
 
 def test_fixed_timezone_in_winter_and_summer():
@@ -248,5 +253,6 @@ def test_actual_tru_file():
     assert df[61].tolist() == [4] * 40
     assert df[62].tolist() == [20] * 40
     assert df[63].tolist() == [6.52] * 40
-    assert parser.start_date == "2021-05-10T09:34:35+01:00"
-    assert parser.end_date == "2021-05-10T16:04:35+01:00"
+    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    assert result.start_date == "2021-05-10T09:34:35+01:00"
+    assert result.end_date == "2021-05-10T16:04:35+01:00"

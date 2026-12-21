@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from timeio.feta import ObjectNotFound
+from timeio.parser import ParserResult
 from run_file_ingest import ParserJobHandler
 
 CURRENT = "current-parser-uuid"
@@ -45,10 +46,9 @@ class Setup:
         )
         self.parser = MagicMock()
         self.parser.is_binary = False
-        self.parser.start_date = "2026-01-01"
-        self.parser.end_date = "2026-01-02"
-        self.parser.do_parse.return_value = MagicMock(shape=(3, 2))
-        self.parser.to_observations.return_value = [{"result": 1}]
+        self.parser.parse.return_value = ParserResult(
+            [{"result": 1}], start_date="2026-01-01", end_date="2026-01-02", row_count=3
+        )
 
         self.handler = ParserJobHandler.__new__(ParserJobHandler)
         self.handler.dsmdb_dsn = "dsn"
@@ -91,7 +91,7 @@ def test_reparsing_with_parser_uuid_uses_that_parser(setup):
     # the parser object is built from the chosen record, not from the current one
     assert setup.get_parser.call_args.args[0] == "json"
     # and label and parser agree
-    assert setup.parser.to_observations.call_args.args[2] == CHOSEN
+    assert setup.parser.parse.call_args.args[1].parser_uuid == CHOSEN
     setup.handler.set_tags.assert_called_once_with(
         "bucket", "data.csv", CHOSEN, "successful"
     )
@@ -102,7 +102,7 @@ def test_reparsing_without_parser_uuid_uses_current_parser(setup):
 
     setup.FileParser.from_uuid.assert_not_called()
     assert setup.get_parser.call_args.args[0] == "csv"
-    assert setup.parser.to_observations.call_args.args[2] == CURRENT
+    assert setup.parser.parse.call_args.args[1].parser_uuid == CURRENT
     setup.handler.set_tags.assert_called_once_with(
         "bucket", "data.csv", CURRENT, "successful"
     )

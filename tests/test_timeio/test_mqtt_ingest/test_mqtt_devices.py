@@ -8,7 +8,7 @@ from timeio.parser.mqtt_devices.campbell_cr6 import CampbellCr6Parser
 from timeio.parser.mqtt_devices.chirpstack_generic import ChirpStackGenericParser
 from timeio.parser.mqtt_devices.ydoc_ml_417 import YdocMl417Parser
 from timeio.errors import ParsingError
-from timeio.parser import get_parser
+from timeio.parser import ParserContext, get_parser
 
 
 def test_campbell_parser_basic():
@@ -160,11 +160,11 @@ def test_device_parsers_report_date_range(parser_type, raw, start, end):
     parser = get_parser(parser_type, None)
     origin = "mqtt_ingest/user/logger/data/jsn"
     original = deepcopy(raw)
-    observations = parser.to_observations(parser.do_parse(raw, origin), "thing-uuid")
+    result = parser.parse(raw, ParserContext("thing-uuid", origin))
     assert raw == original
-    assert observations
-    assert parser.start_date == start
-    assert parser.end_date == end
+    assert result.observations
+    assert result.start_date == start
+    assert result.end_date == end
 
 
 @pytest.mark.parametrize(
@@ -200,24 +200,25 @@ def test_device_parsers_raise_meaningful_error(parser_type, raw, match):
 )
 def test_device_parsers_report_ignored_reason(parser_type, raw, origin, reason):
     parser = get_parser(parser_type, None)
-    assert parser.do_parse(raw, origin) == []
-    assert reason in parser.ignored_reason
+    result = parser.parse(raw, ParserContext("thing-uuid", origin))
+    assert result.observations == []
+    assert reason in result.ignored_reason
 
 
 def test_parsers_count_skipped_parts():
     cr6 = CampbellCr6Parser()
     raw = {"properties": {"observationNames": ["a", "b"], "observations": {}}}
     raw["properties"]["observations"] = {"t1": [1, None, 3], "t2": [4]}
-    cr6.do_parse(raw, "x")
-    assert cr6.skipped_summary() == (
+    result = cr6.parse(raw, ParserContext("thing", "x"))
+    assert result.skipped_summary() == (
         "1 values without name, 1 empty values, 1 missing values"
     )
 
     ydoc = YdocMl417Parser()
     rows = [{"$ts": 230116110002, "$msg": "WDT;pr2_1"}, {}]
-    ydoc.do_parse({"data": rows}, "data/jsn")
-    assert ydoc.skipped_summary() == "2 incomplete rows"
-    assert ydoc.ignored_reason is None
+    result = ydoc.parse({"data": rows}, ParserContext("thing", "data/jsn"))
+    assert result.skipped_summary() == "2 incomplete rows"
+    assert result.ignored_reason is None
 
 
 @pytest.mark.parametrize(

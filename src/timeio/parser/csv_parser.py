@@ -5,7 +5,7 @@ import warnings
 import yaml
 import os
 import pytz
-from typing import TypeVar, Any
+from typing import Any
 import pandas as pd
 import numpy as np
 from io import StringIO
@@ -15,7 +15,6 @@ from timeio.parser.pandas_parser import PandasParser
 from timeio.errors import ParsingError, ParsingWarning, EmptyDataError
 from timeio.journaling import Journal
 
-parsedT = TypeVar("parsedT")
 journal = Journal("CsvParser", errors="warn")
 
 DEFAULT_SETTINGS = {
@@ -156,7 +155,7 @@ class CsvParser(PandasParser):
         return [re.sub(regex, "", line.strip()) for line in lines]
 
     def do_parse(
-        self, rawdata: str, project_name: str, thing_uuid: str
+        self, rawdata: str, project_name: str | None, thing_uuid: str
     ) -> pd.DataFrame:
         """
         Parse rawdata string to pandas.DataFrame
@@ -213,6 +212,8 @@ class CsvParser(PandasParser):
                 df_default_names.columns = range(len(df.columns))
                 df.columns = header_names
                 if np.array_equal(df.to_numpy(), df_default_names.to_numpy()):
+                    if not project_name:
+                        raise ParsingError("CSV mapping requires a project name")
                     self._write_mapping_yaml(
                         df_default_names,
                         header_names,
@@ -276,8 +277,6 @@ class CsvParser(PandasParser):
 
         self.logger.debug(f"data.shape={df.shape}")
 
-        self._start_date = df.index.min()
-        self._end_date = df.index.max()
         return df
 
 

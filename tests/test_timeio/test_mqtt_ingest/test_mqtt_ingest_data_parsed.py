@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from paho.mqtt.client import MQTTMessage
 
+from timeio.parser import ParserResult
 from run_mqtt_ingest import ParseMqttDataHandler
 from .test_mqtt_ingest import mock_env  # noqa: F401 (fixture)
 
@@ -18,13 +19,12 @@ def test_act_without_time_range_does_not_publish(
     msg.payload = b"{}"
     mock_Thing.from_mqtt_user_name.return_value = MagicMock(uuid="UUID")
     parser_instance = MagicMock()
-    parser_instance.to_observations.return_value = []
-    parser_instance.start_date = None
-    parser_instance.end_date = None
+    parser_instance.parse.return_value = ParserResult([{"result_number": 1}])
     mock_get_parser.return_value = parser_instance
     handler.mqtt_client = MagicMock()
     handler.act({}, msg)
 
+    handler.dbapi.upsert_observations_and_datastreams.assert_called_once()
     handler.mqtt_client.publish.assert_not_called()
 
 

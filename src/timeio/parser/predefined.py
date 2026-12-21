@@ -1,7 +1,6 @@
 """Current predefined parser support and UI recommendations."""
 
-# The file worker currently supports TrueLog100; MQTT implementations use a
-# different processing interface. Extend this when more combinations are supported.
+# Only TrueLog100 is currently supported for predefined file ingestion.
 FILE_INGEST_PREDEFINED_PARSERS = ("truelog100",)
 
 PREDEFINED_PARSER_RECOMMENDATIONS = {

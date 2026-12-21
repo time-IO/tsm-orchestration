@@ -6,6 +6,7 @@ import pytest
 from datetime import datetime
 
 
+from timeio.parser import ParserContext
 from timeio.parser.mqtt_parser import MqttParser, Observation
 from timeio.common import ObservationResultType
 
@@ -85,10 +86,10 @@ def ob(timestamp, value=1.0, position=0):
     return Observation(timestamp=timestamp, value=value, origin="o", position=position)
 
 
-def test_to_observations_sets_date_range(parser):
-    parser.to_observations(parser.do_parse("data", "origin"), "thing-uuid")
-    assert parser.start_date == "2025-01-01T00:00:00"
-    assert parser.end_date == "2025-01-01T02:00:00"
+def test_parse_sets_date_range(parser):
+    result = parser.parse("data", ParserContext("thing-uuid", "origin"))
+    assert result.start_date == "2025-01-01T00:00:00"
+    assert result.end_date == "2025-01-01T02:00:00"
 
 
 def test_date_range_is_unordered_min_max():
@@ -99,16 +100,16 @@ def test_date_range_is_unordered_min_max():
             ob("2025-01-03T00:00:00Z"),
         ]
     )
-    p.to_observations(p.do_parse(None, "o"), "thing-uuid")
-    assert p.start_date == "2025-01-01T00:00:00+00:00"
-    assert p.end_date == "2025-01-03T00:00:00+00:00"
+    result = p.parse(None, ParserContext("thing-uuid", "o"))
+    assert result.start_date == "2025-01-01T00:00:00+00:00"
+    assert result.end_date == "2025-01-03T00:00:00+00:00"
 
 
 def test_date_range_ignores_skipped_observations():
     p = FixedParser([ob(datetime(2025, 1, 1)), ob(datetime(2030, 1, 1), value=[1, 2])])
-    result = p.to_observations(p.do_parse(None, "o"), "thing-uuid")
-    assert len(result) == 1
-    assert p.start_date == p.end_date == "2025-01-01T00:00:00"
+    result = p.parse(None, ParserContext("thing-uuid", "o"))
+    assert result.observation_count == 1
+    assert result.start_date == result.end_date == "2025-01-01T00:00:00"
 
 
 @pytest.mark.parametrize(
@@ -123,7 +124,16 @@ def test_date_range_ignores_skipped_observations():
 )
 def test_date_range_unset_without_usable_timestamps(timestamps):
     p = FixedParser([ob(ts) for ts in timestamps])
-    result = p.to_observations(p.do_parse(None, "o"), "thing-uuid")
-    assert len(result) == len(timestamps)
-    assert p.start_date is None
-    assert p.end_date is None
+    result = p.parse(None, ParserContext("thing-uuid", "o"))
+    assert result.observation_count == len(timestamps)
+    assert result.start_date is None
+    assert result.end_date is None
+
+
+def test_mqtt_range_preserves_different_offsets_across_dst_fold():
+    later = "2025-10-26T02:15:00+01:00"
+    earlier = "2025-10-26T02:45:00+02:00"
+    parser = FixedParser([ob(later), ob(earlier), ob(later)])
+    result = parser.parse(None, ParserContext("thing", "topic"))
+    assert result.start_date == earlier
+    assert result.end_date == later

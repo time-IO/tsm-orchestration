@@ -72,7 +72,7 @@ class SoilcanParser(PandasParser):
         return result.stdout
 
     def do_parse(
-        self, rawdata: Any, project_name: str, thing_uuid: str
+        self, rawdata: Any, project_name: str | None, thing_uuid: str
     ) -> pd.DataFrame:
 
         dumped_data = self._dump_data(rawdata)
@@ -85,10 +85,6 @@ class SoilcanParser(PandasParser):
             )
 
         parser = CsvParser(self.settings)
-        df = parser.do_parse(
+        return parser.do_parse(
             blocks[self.table_no], project_name=project_name, thing_uuid=thing_uuid
         )
-        self._start_date = parser._start_date
-        self._end_date = parser._end_date
-
-        return df

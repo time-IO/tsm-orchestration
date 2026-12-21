@@ -14,7 +14,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from timeio.parser.abc_parser import AbcParser
+from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult, _date_range
 from timeio.parser.typehints import ObservationPayloadT
 from timeio.common import ObservationResultType
 from timeio.errors import ParsingError
@@ -22,7 +22,6 @@ from timeio.errors import ParsingError
 
 class PandasParser(AbcParser):
     def __init__(self, settings: dict[str, Any] | None = None):
-        super().__init__()
         self.logger = logging.getLogger(self.__class__.__qualname__)
         self.settings = settings or {}
         self.logger.debug(
@@ -63,9 +62,23 @@ class PandasParser(AbcParser):
 
         return df, timestamps
 
+    def parse(self, rawdata: Any, context: ParserContext) -> ParserResult:
+        df = self.do_parse(rawdata, context.project_name, context.thing_uuid)
+        observations = self.to_observations(df, context.origin, context.parser_uuid)
+        result = ParserResult(observations, row_count=len(df))
+        try:
+            result.start_date, result.end_date = _date_range(observations)
+        except (ValueError, TypeError, OverflowError) as exc:
+            self.logger.warning(
+                "Could not determine time range of thing %s: %s",
+                context.thing_uuid,
+                exc,
+            )
+        return result
+
     @abstractmethod
     def do_parse(
-        self, rawdata: Any, project_name: str, thing_uuid: str
+        self, rawdata: Any, project_name: str | None, thing_uuid: str
     ) -> pd.DataFrame:
         raise NotImplementedError
 

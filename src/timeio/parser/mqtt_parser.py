@@ -10,13 +10,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-import pandas as pd
-
-from timeio.parser.abc_parser import AbcParser
+from timeio.parser.abc_parser import AbcParser, ParserContext, ParserResult, _date_range
 from timeio.journaling import Journal
 from timeio.common import ObservationResultType
 from timeio.parser.typehints import ObservationPayloadT
 
+logger = logging.getLogger(__name__)
 journal = Journal("MqttParser", errors="warn")
 
 
@@ -41,11 +40,28 @@ class MqttParser(AbcParser):
     def __init__(self, settings: dict[str, Any] | None = None):
         if settings:
             raise TypeError(f"{type(self).__name__} has fixed settings")
-        self.logger = logging.getLogger(self.__class__.__qualname__)
-        self._start_date = None
-        self._end_date = None
         self.ignored_reason: str | None = None
         self.skipped: Counter[str] = Counter()
+
+    def parse(self, rawdata: Any, context: ParserContext) -> ParserResult:
+        self.ignored_reason = None
+        self.skipped.clear()
+        data = self.do_parse(rawdata, context.origin)
+        observations = self.to_observations(data, context.thing_uuid)
+        result = ParserResult(
+            observations, ignored_reason=self.ignored_reason, skipped=dict(self.skipped)
+        )
+
+        try:
+            result.start_date, result.end_date = _date_range(result.observations)
+        except (ValueError, TypeError, OverflowError) as exc:
+            # Invalid or mixed naive/aware times cannot define a reliable range.
+            logger.warning(
+                "Could not determine time range of thing %s: %s",
+                context.thing_uuid,
+                exc,
+            )
+        return result
 
     @abstractmethod
     def do_parse(self, rawdata: Any, origin: str) -> list[Observation]:
@@ -60,14 +76,10 @@ class MqttParser(AbcParser):
         """Count dropped parts of a message, e.g. 'empty values'."""
         self.skipped[what] += count
 
-    def skipped_summary(self) -> str:
-        return ", ".join(f"{n} {what}" for what, n in self.skipped.items())
-
     def to_observations(
         self, data: list[Observation], thing_uuid: str
     ) -> list[ObservationPayloadT]:
         result = []
-        timestamps = []
         for ob in data:
             if isinstance(ts := ob.timestamp, datetime):
                 ts = ts.isoformat()
@@ -102,26 +114,5 @@ class MqttParser(AbcParser):
                 )
                 continue
             result.append(obpay)
-            timestamps.append(ob.timestamp)
 
-        self._set_date_range(timestamps, thing_uuid)
         return result
-
-    def _set_date_range(self, timestamps: list[datetime | str], thing_uuid: str):
-        """Set start and end date from the timestamps of the emitted observations.
-
-        Leaves both dates unset if there are no timestamps or they cannot be
-        compared (unparsable strings, mixed naive and aware timestamps).
-        """
-        self._start_date = self._end_date = None
-        if not timestamps:
-            return
-        try:
-            parsed = [pd.Timestamp(ts) for ts in timestamps]
-            if any(pd.isna(ts) for ts in parsed):
-                raise ValueError("empty timestamp")
-            self._start_date, self._end_date = min(parsed), max(parsed)
-        except (ValueError, TypeError) as e:
-            self.logger.warning(
-                f"Could not determine time range of thing {thing_uuid}: {e}"
-            )

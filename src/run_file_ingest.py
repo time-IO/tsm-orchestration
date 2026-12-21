@@ -15,7 +15,7 @@ from timeio.errors import UserInputError, ParsingError, ParsingWarning, EmptyDat
 from timeio.feta import Thing, FileParser, ObjectNotFound
 from timeio.journaling import Journal
 from timeio.mqtt import AbstractHandler, mqtt_settings_from_env, MQTTMessage
-from timeio.parser import get_parser
+from timeio.parser import ParserContext, get_parser
 from timeio.databases import DBapi
 from timeio.reparse import make_publisher, reparse_files
 from timeio.typehints import MqttPayload
@@ -105,9 +105,15 @@ class ParserJobHandler(AbstractHandler):
 
         source_uri = f"{bucket_name}/{filename}"
 
-        parser = get_parser(pobj.file_parser_type.name, pobj.params)
-
-        encoding = pobj.params.pop("encoding", None) or "utf-8"
+        settings = pobj.params or {}
+        parser = get_parser(pobj.file_parser_type.name, settings)
+        encoding = settings.get("encoding") or "utf-8"
+        context = ParserContext(
+            thing_uuid=str(thing_uuid),
+            origin=source_uri,
+            project_name=schema,
+            parser_uuid=str(parser_uuid),
+        )
 
         file = "/".join(source_uri.split("/")[1:])  # remove bucket name from source_uri
 
@@ -117,8 +123,7 @@ class ParserJobHandler(AbstractHandler):
                 rawdata = self.read_file(
                     bucket_name, filename, encoding, parser.is_binary
                 )
-                df = parser.do_parse(rawdata, schema, thing_uuid)
-                obs = parser.to_observations(df, source_uri, str(parser_uuid))
+                result = parser.parse(rawdata, context)
             except ParsingError as e:
                 journal.error(
                     f"Parsing failed. File: {file!r} | Detail: {e}", thing_uuid
@@ -141,10 +146,14 @@ class ParserJobHandler(AbstractHandler):
                 logger.info(f"{w.message!r}")
                 journal.warning(f"{w.message}", thing_uuid)
 
+        if not result.observations:
+            journal.warning(f"Parsed file: {file!r} is empty.", thing_uuid)
+            return
+
         logger.debug("storing observations to database ...")
         try:
             self.dbapi.upsert_observations_and_datastreams(
-                thing_uuid, obs, mutable=False
+                thing_uuid, result.observations, mutable=False
             )
         except Exception as e:
             # Tell the user that his parsing was successful
@@ -156,25 +165,25 @@ class ParserJobHandler(AbstractHandler):
             self.set_tags(bucket_name, filename, str(parser_uuid), "db_insert_failed")
             raise e
 
-        if len(obs) == 0:
-            journal.warning(f"Parsed file: {file!r} is empty.", thing_uuid)
-            return
-
         # Now everything is fine and we tell the user
         journal.info(
             f"Parsed file: {file!r} | "
-            f"Data rows: {df.shape[0]} | "
-            f"Stored observations: {len(obs)}",
+            f"Data rows: {result.row_count} | "
+            f"Stored observations: {result.observation_count}",
             thing_uuid,
         )
 
         self.set_tags(bucket_name, filename, str(parser_uuid), "successful")
+        if not result.has_time_range:
+            logger.info("no time range for parsed data, not sending data_parsed")
+            return
+
         payload = json.dumps(
             {
                 "thing_uuid": str(thing_uuid),
                 "file": f"{bucket_name}/{filename}",
-                "start_date": parser.start_date,
-                "end_date": parser.end_date,
+                "start_date": result.start_date,
+                "end_date": result.end_date,
             }
         )
         self.mqtt_client.publish(

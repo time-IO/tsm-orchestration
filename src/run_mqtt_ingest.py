@@ -14,7 +14,7 @@ from timeio.errors import ParsingError, ProcessingError, UserInputError
 from timeio.journaling import Journal
 from timeio.databases import DBapi
 from timeio.feta import Thing
-from timeio.parser import get_parser, MqttParser
+from timeio.parser import ParserContext, get_parser
 
 logger = logging.getLogger("mqtt-ingest")
 journal = Journal("Parser")
@@ -58,7 +58,7 @@ class ParseMqttDataHandler(AbstractHandler):
         mqtt_device_type = thing.mqtt.mqtt_device_type
         device_type = mqtt_device_type.name if mqtt_device_type else None
         try:
-            parser: MqttParser = get_parser(device_type, None)
+            parser = get_parser(device_type)
         except NotImplementedError as e:
             journal.error(
                 f"Parsing failed: no parser for device type {device_type!r}",
@@ -68,8 +68,8 @@ class ParseMqttDataHandler(AbstractHandler):
 
         logger.info(f"parsing rawdata")
         try:
-            data = parser.do_parse(content, origin)
-            observations = parser.to_observations(data, thing_uuid)
+            context = ParserContext(thing_uuid=str(thing_uuid), origin=origin)
+            result = parser.parse(content, context)
         except Exception as e:
             journal.error(
                 f"Parsing failed: {self.describe_error(e)}",
@@ -77,10 +77,10 @@ class ParseMqttDataHandler(AbstractHandler):
             )
             raise UserInputError("Parsing data failed") from e
 
-        skipped = parser.skipped_summary()
-        if not observations:
-            if parser.ignored_reason:
-                msg = f"Message ignored: {parser.ignored_reason}"
+        skipped = result.skipped_summary()
+        if not result.observations:
+            if result.ignored_reason:
+                msg = f"Message ignored: {result.ignored_reason}"
             else:
                 msg = "Parsing finished, but no observations found"
                 if skipped:
@@ -91,7 +91,7 @@ class ParseMqttDataHandler(AbstractHandler):
         logger.info(f"store observations")
         try:
             self.dbapi.upsert_observations_and_datastreams(
-                thing_uuid, observations, mutable=False
+                thing_uuid, result.observations, mutable=False
             )
         except Exception as e:
             journal.error(
@@ -99,13 +99,13 @@ class ParseMqttDataHandler(AbstractHandler):
                 thing_uuid,
             )
             raise ProcessingError("Storing observations failed") from e
-        msg = f"Parsing successful, stored observations: {len(observations)}"
+        msg = f"Parsing successful, stored observations: {result.observation_count}"
         if skipped:
             msg += f", skipped: {skipped}"
         journal.info(msg, thing_uuid)
 
         # QC needs the time range of the new data (see DataParsedV1)
-        if parser.start_date is None or parser.end_date is None:
+        if not result.has_time_range:
             logger.info("no time range for parsed data, not sending data_parsed")
             return
 
@@ -115,8 +115,8 @@ class ParseMqttDataHandler(AbstractHandler):
             payload=json.dumps(
                 {
                     "thing_uuid": str(thing_uuid),
-                    "start_date": parser.start_date,
-                    "end_date": parser.end_date,
+                    "start_date": result.start_date,
+                    "end_date": result.end_date,
                 }
             ),
             qos=self.mqtt_qos,

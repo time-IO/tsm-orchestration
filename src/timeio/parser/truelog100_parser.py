@@ -101,6 +101,6 @@ class TrueLog100Parser(CsvParser):
         return "\n".join(lines)
 
     def do_parse(
-        self, rawdata: str, project_name: str, thing_uuid: str
+        self, rawdata: str, project_name: str | None, thing_uuid: str
     ) -> pd.DataFrame:
         return super().do_parse(self._cleanup(rawdata), project_name, thing_uuid)
