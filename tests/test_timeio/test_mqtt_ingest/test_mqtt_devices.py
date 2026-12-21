@@ -248,3 +248,35 @@ def test_device_parsers_raise_on_invalid_values(parser_type, raw, match):
     parser = get_parser(parser_type, None)
     with pytest.raises(ParsingError, match=match):
         parser.do_parse(raw, "data/jsn")
+
+
+def test_reused_parser_diagnostics_are_independent_after_failures_and_ignored_messages():
+    context = ParserContext("thing", "broker/topic")
+    parser = get_parser("campbell_cr6")
+    first = parser.parse(
+        {
+            "properties": {
+                "observationNames": ["a", "b"],
+                "observations": {"2025-01-01": [1, None]},
+            }
+        },
+        context,
+    )
+    with pytest.raises(ParsingError):
+        parser.parse({"properties": {}}, context)
+    ignored = parser.parse({}, context)
+    last = parser.parse(
+        {
+            "properties": {
+                "observationNames": ["a"],
+                "observations": {"2025-01-02": [2]},
+            }
+        },
+        context,
+    )
+    assert first.skipped == {"empty values": 1}
+    assert first.start_date == "2025-01-01T00:00:00"
+    assert ignored.ignored_reason and not ignored.skipped
+    assert not ignored.has_time_range
+    assert last.ignored_reason is None and not last.skipped
+    assert last.start_date == "2025-01-02T00:00:00"

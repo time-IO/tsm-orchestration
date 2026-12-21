@@ -2,14 +2,15 @@
 # -*- coding: utf-8 -*-
 
 
+import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from timeio.parser.json_parser import JsonParser
-
+from timeio.common import ObservationResultType
 from timeio.errors import ParsingError
+from timeio.parser import JsonParser, ParserContext, get_parser
 
 RAWDATA = """
 {
@@ -458,3 +459,29 @@ def test_lina13_measurement_key_with_unix_ms_timestamp_per_row():
     assert df["values.accel_x"].iloc[0] == -0.337
     assert pd.isna(df["values.accel_x"].iloc[2])
     assert df["values.ambient_light"].iloc[2] == 138.9
+
+
+def test_json_range_uses_only_emitted_values_and_is_independent_of_order():
+    parser = get_parser("json", {"timezone": "UTC"})
+    raw = json.dumps(
+        [
+            {"Datetime": f"2025-01-0{day}T00:00:00", "value": value}
+            for day, value in [(3, 3), (4, None), (1, 1), (2, 2)]
+        ]
+    )
+    result = parser.parse(raw, ParserContext("thing", "bucket/file"))
+    assert result.row_count == 4
+    assert result.observation_count == 3
+    assert result.start_date == "2025-01-01T00:00:00+00:00"
+    assert result.end_date == "2025-01-03T00:00:00+00:00"
+
+
+def test_json_boolean_uses_observation_boolean_field():
+    result = get_parser("json").parse(
+        '{"Datetime":"2025-01-01T00:00:00","flag":false}',
+        ParserContext("thing", "bucket/file"),
+    )
+    (ob,) = result.observations
+    assert ob["result_type"] == ObservationResultType.Bool
+    assert ob["result_boolean"] is False
+    assert "result_number" not in ob

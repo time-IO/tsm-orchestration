@@ -13,3 +13,11 @@ def test_get_parser_mqtt_specific():
 def test_get_parser_invalid():
     with pytest.raises(NotImplementedError):
         get_parser("unknown_parser", None)
+
+
+@pytest.mark.parametrize(
+    "name", ["campbell_cr6", "chirpstack_generic", "quaesta", "ydoc_ml417"]
+)
+def test_predefined_device_rejects_settings(name):
+    with pytest.raises(TypeError, match="fixed settings"):
+        get_parser(name, {"timezone": "UTC"})

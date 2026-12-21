@@ -1,7 +1,9 @@
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
+from timeio.parser import ParserContext, get_parser
 from timeio.parser.soilcan_parser import SoilcanParser
 
 
@@ -45,3 +47,18 @@ def test_parse_soilcan_header(type, expected, soilcan_data):
     parser = SoilcanParser({"type": type, "header": True})
     df = parser.do_parse(soilcan_data, "project", "thing")
     assert df.columns[:3].to_list() == expected
+
+
+def test_binary_file_contract():
+    parser = get_parser("soilcan", {"type": "sensor-data", "header": True})
+    assert parser.is_binary
+    decoded = "\n".join(f"time,value\n2025/01/01 01:00:00.000,{n}" for n in range(3))
+    with patch.object(parser, "_dump_data", return_value=decoded) as dump:
+        result = parser.parse(
+            b"binary-input",
+            ParserContext("thing", "bucket/file", "schema", "parser-id"),
+        )
+    dump.assert_called_once_with(b"binary-input")
+    assert result.row_count == result.observation_count == 1
+    assert result.observations[0]["result_number"] == 1
+    assert result.start_date == result.end_date == "2025-01-01T01:00:00+01:00"
