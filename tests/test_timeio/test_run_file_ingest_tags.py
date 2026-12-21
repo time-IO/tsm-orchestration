@@ -38,7 +38,6 @@ class Setup:
                 filename_pattern="*.csv",
                 file_parser=self.current,
             ),
-            project=SimpleNamespace(database=SimpleNamespace(schema="schema")),
         )
         self.parser = MagicMock()
         self.parser.is_binary = False

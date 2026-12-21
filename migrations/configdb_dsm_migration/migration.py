@@ -62,6 +62,7 @@ def migrate_parsers(cfgdb_cur, dsm_cur, django_things):
             row["skiprows"] = params.get("skiprows")
             row["skipfooter"] = params.get("skipfooter")
             row["pandas_read_csv"] = params.get("pandas_read_csv") or {}
+            row["pandas_read_csv"].pop("duplicate", None)
             row["timezone"] = row["pandas_read_csv"].pop("timezone", None)
             row["header"] = row["pandas_read_csv"].pop("header", None)
             row["comment"] = Jsonb(row["pandas_read_csv"].pop("comment", None))

@@ -156,7 +156,7 @@ def test_validate_passes_translated_settings_and_data_to_parser(client, base_dat
         }
     )
     do_parse = MockJsonParser.return_value.do_parse
-    do_parse.assert_called_once_with(file_content, "project", "thing")
+    do_parse.assert_called_once_with(file_content, "thing")
 
 
 def test_validate_returns_parsed_data_from_parser_as_response(client, base_data):

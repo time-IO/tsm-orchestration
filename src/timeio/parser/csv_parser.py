@@ -2,12 +2,9 @@ from __future__ import annotations
 
 import re
 import warnings
-import yaml
-import os
 import pytz
 from typing import Any
 import pandas as pd
-import numpy as np
 from io import StringIO
 from functools import reduce
 
@@ -32,7 +29,10 @@ class CsvParser(PandasParser):
     def __init__(self, settings: dict[str, Any] | None = None):
         settings = dict(settings or {})
         pandas_read_csv = settings.pop("pandas_read_csv", None) or {}
-        super().__init__({**DEFAULT_SETTINGS, **settings, **pandas_read_csv})
+        settings = {**DEFAULT_SETTINGS, **settings, **pandas_read_csv}
+        # Older saved configurations may contain this retired, non-pandas option.
+        settings.pop("duplicate", None)
+        super().__init__(settings)
 
     @staticmethod
     def _set_index(df: pd.DataFrame, timestamp_columns: dict) -> pd.DataFrame:
@@ -63,32 +63,6 @@ class CsvParser(PandasParser):
         index.name = None
         df.index = dt_index
         return df
-
-    def _write_mapping_yaml(
-        self,
-        df_default: pd.DataFrame,
-        header_names: list,
-        ts_indices: list,
-        project_name: str,
-        thing_uuid: str,
-    ):
-        column_mapping = dict(zip(df_default.columns, header_names))
-        column_mapping = {
-            thing_uuid: {k: v for k, v in column_mapping.items() if k not in ts_indices}
-        }
-        output_dir = f"/tmp/datastream_mapping/{project_name}/mappings"
-        try:
-            os.makedirs(output_dir, exist_ok=True)
-            with open(f"{output_dir}/{thing_uuid}.yaml", "w") as f:
-                yaml.dump(column_mapping, f, sort_keys=False)
-            self.logger.info(
-                f"Successfully created mapping yaml for thing {thing_uuid}"
-            )
-        except Exception as e:
-            warnings.warn(
-                f"Failed to create mapping yaml for thing {thing_uuid}: {e}",
-                ParsingWarning,
-            )
 
     @staticmethod
     def _validate_settings(settings):
@@ -133,18 +107,14 @@ class CsvParser(PandasParser):
     def _handle_header(lines, settings, header_line, comment_regex):
 
         if header_line is None:
-            return lines, None
+            return lines
 
         raw_header = lines[header_line]
         header_raw_clean = re.sub(comment_regex, "", raw_header).strip()
         delimiter = settings.get("delimiter", ",")
-        header_names = pandafy_headerline(header_raw_clean, delimiter)
-
-        settings["names"] = header_names
+        settings["names"] = pandafy_headerline(header_raw_clean, delimiter)
         settings["header"] = None
-        lines = lines[header_line + 1 :]
-
-        return lines, header_names
+        return lines[header_line + 1 :]
 
     @staticmethod
     def _filter_comments(lines: list[str], comment_regex: str) -> list[str]:
@@ -154,9 +124,7 @@ class CsvParser(PandasParser):
         regex = rf"({comment_regex}).*"
         return [re.sub(regex, "", line.strip()) for line in lines]
 
-    def do_parse(
-        self, rawdata: str, project_name: str | None, thing_uuid: str
-    ) -> pd.DataFrame:
+    def do_parse(self, rawdata: str, thing_uuid: str) -> pd.DataFrame:
         """
         Parse rawdata string to pandas.DataFrame
         rawdata: the unparsed content
@@ -170,7 +138,6 @@ class CsvParser(PandasParser):
         self.logger.info(settings)
 
         timestamp_columns = settings.pop("timestamp_columns")
-        ts_indices = [i["column"] for i in timestamp_columns]
         header_line = settings.get("header", None)
 
         # handle deprecated settings keywords for skipping rows and footers
@@ -182,16 +149,13 @@ class CsvParser(PandasParser):
         skipfooter = skipfooter if skipfooter is not None else footlines_to_exclude or 0
 
         custom_names = settings.pop("names", None)
-        duplicate = settings.pop("duplicate", False)
         tz_info = settings.pop("timezone", None)
 
         comment_regex = self._define_comment_regex(settings)
 
         lines = rawdata.splitlines()
         lines = self._apply_skipping(lines, skiprows, skipfooter)
-        lines, header_names = self._handle_header(
-            lines, settings, header_line, comment_regex
-        )
+        lines = self._handle_header(lines, settings, header_line, comment_regex)
         lines = self._filter_comments(lines, comment_regex)
 
         rawdata = "\n".join(lines)
@@ -206,44 +170,13 @@ class CsvParser(PandasParser):
         if df.empty:
             return pd.DataFrame(index=pd.DatetimeIndex([]))
 
-        if header_line is not None:
-            if duplicate:
-                df_default_names = df.copy()
-                df_default_names.columns = range(len(df.columns))
-                df.columns = header_names
-                if np.array_equal(df.to_numpy(), df_default_names.to_numpy()):
-                    if not project_name:
-                        raise ParsingError("CSV mapping requires a project name")
-                    self._write_mapping_yaml(
-                        df_default_names,
-                        header_names,
-                        ts_indices,
-                        project_name,
-                        thing_uuid,
-                    )
-                    df_default_names = df_default_names.drop(
-                        columns=ts_indices, errors="ignore"
-                    )
-                    df = pd.concat([df, df_default_names], axis=1)
-                else:
-                    df = df_default_names
-                    warnings.warn(
-                        "Comparison of header based data and position based "
-                        "data failed. Positions will be used instead.",
-                        ParsingWarning,
-                    )
+        if header_line is None:
+            if custom_names and len(custom_names) != len(df.columns):
+                raise ParsingError(
+                    "Number of custom column names does not match number of columns in CSV."
+                )
+            df.columns = custom_names or range(len(df.columns))
 
-        # If no header is given, we always use column positions or custom names if given
-        else:
-            if custom_names:
-                if len(custom_names) != len(df.columns):
-                    raise ParsingError(
-                        "Number of custom column names does not match number of columns in CSV."
-                    )
-                else:
-                    df.columns = custom_names
-            else:
-                df.columns = range(len(df.columns))
         df, timestamp_columns = self.normalize_unix_timestamps(
             df,
             timestamp_columns,

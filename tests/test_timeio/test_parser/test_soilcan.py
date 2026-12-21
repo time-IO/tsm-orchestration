@@ -22,7 +22,7 @@ def soilcan_data():
 )
 def test_parse_soilcan_data(type, expected, soilcan_data):
     parser = SoilcanParser({"type": type, "header": False})
-    df = parser.do_parse(soilcan_data, "project", "thing")
+    df = parser.do_parse(soilcan_data, "thing")
     assert df.iloc[0, :5].astype(float).to_list() == expected
 
 
@@ -45,7 +45,7 @@ def test_parse_soilcan_data(type, expected, soilcan_data):
 )
 def test_parse_soilcan_header(type, expected, soilcan_data):
     parser = SoilcanParser({"type": type, "header": True})
-    df = parser.do_parse(soilcan_data, "project", "thing")
+    df = parser.do_parse(soilcan_data, "thing")
     assert df.columns[:3].to_list() == expected
 
 
@@ -56,7 +56,7 @@ def test_binary_file_contract():
     with patch.object(parser, "_dump_data", return_value=decoded) as dump:
         result = parser.parse(
             b"binary-input",
-            ParserContext("thing", "bucket/file", "schema", "parser-id"),
+            ParserContext("thing", "bucket/file", parser_uuid="parser-id"),
         )
     dump.assert_called_once_with(b"binary-input")
     assert result.row_count == result.observation_count == 1

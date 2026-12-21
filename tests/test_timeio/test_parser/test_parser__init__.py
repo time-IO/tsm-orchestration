@@ -111,7 +111,7 @@ def test__get_parser__settings(parser_type, settings, expected):
     ],
 )
 def test_text_file_contract(name, settings, raw):
-    context = ParserContext("thing", "bucket/file", "schema", "parser-id")
+    context = ParserContext("thing", "bucket/file", parser_uuid="parser-id")
     parser = get_parser(name, settings)
     result = parser.parse(raw, context)
     assert isinstance(result, ParserResult)

@@ -48,7 +48,7 @@ def test_parsing_output():
         ),
     )
 
-    actual = TrueLog100Parser().do_parse(rawdata, "project", "thing")
+    actual = TrueLog100Parser().do_parse(rawdata, "thing")
 
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
@@ -88,11 +88,11 @@ def test_missing_sensor_groups(missing):
     assert TrueLog100Parser._cleanup(rawdata) == expected
     assert TrueLog100Parser._cleanup(expected) == expected
     parser = get_parser("truelog100", None)
-    actual = parser.do_parse(rawdata, "project", "thing")
+    actual = parser.do_parse(rawdata, "thing")
     pd.testing.assert_frame_equal(
-        actual, CsvParser(SETTINGS).do_parse(expected, "project", "thing")
+        actual, CsvParser(SETTINGS).do_parse(expected, "thing")
     )
-    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    result = parser.parse(rawdata, ParserContext("thing", "file"))
     assert result.row_count == 1
     assert result.observation_count == 5 * (12 - len(missing))
     if len(missing) == 12:
@@ -110,7 +110,7 @@ def test_blank_lines_and_complete_rows():
 @pytest.mark.parametrize("rawdata", ["", "\n\n \t\n"])
 def test_empty_data(rawdata):
     with pytest.raises(EmptyDataError):
-        TrueLog100Parser().do_parse(rawdata, "project", "thing")
+        TrueLog100Parser().do_parse(rawdata, "thing")
 
 
 @pytest.mark.parametrize(
@@ -128,7 +128,7 @@ def test_unrepairable_rows_are_skipped_with_warning(row, caplog):
     parser = TrueLog100Parser()
 
     with caplog.at_level("WARNING", logger="timeio.parser.truelog100_parser"):
-        result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+        result = parser.parse(rawdata, ParserContext("thing", "file"))
 
     assert result.row_count == 2
     assert result.observation_count == 126
@@ -154,7 +154,7 @@ def test_unrepairable_rows_are_skipped_with_warning(row, caplog):
 def test_all_unrepairable_rows_report_empty_data(caplog):
     with caplog.at_level("WARNING", logger="timeio.parser.truelog100_parser"):
         with pytest.raises(EmptyDataError):
-            TrueLog100Parser().do_parse(TIMESTAMP + ",1" * 55, "project", "thing")
+            TrueLog100Parser().do_parse(TIMESTAMP + ",1" * 55, "thing")
     assert "TrueLog100 line 1: skipping unrepairable row" in caplog.text
 
 
@@ -168,7 +168,7 @@ def test_attached_sample():
     assert TrueLog100Parser._cleanup(cleaned) == cleaned
 
     parser = TrueLog100Parser()
-    df = parser.do_parse(rawdata, "project", "thing")
+    df = parser.do_parse(rawdata, "thing")
     assert df.shape == (69, 60)
     assert list(df.columns) == list(range(1, 61))
     # The eighth row lost sensors 4–6; sensor 7 must remain in columns 31–35.
@@ -176,7 +176,7 @@ def test_attached_sample():
     assert row.loc[16:30].isna().all()
     assert row.loc[31:35].tolist() == [12189, 13.23, 24.69, 17.438, 5.33]
     assert row[60] == 5.36
-    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    result = parser.parse(rawdata, ParserContext("thing", "file"))
     assert result.start_date == "2025-09-13T02:44:37+01:00"
     assert result.end_date == "2025-09-13T14:04:37+01:00"
 
@@ -186,7 +186,7 @@ def test_fixed_timezone_in_winter_and_summer():
         timestamp + ",1" * 60
         for timestamp in ("15.01.2025 12:00:00", "15.07.2025 12:00:00")
     )
-    df = TrueLog100Parser().do_parse(rawdata, "project", "thing")
+    df = TrueLog100Parser().do_parse(rawdata, "thing")
     assert [timestamp.isoformat() for timestamp in df.index] == [
         "2025-01-15T12:00:00+01:00",
         "2025-07-15T12:00:00+01:00",
@@ -203,7 +203,7 @@ def test_header_metadata_is_appended_after_sensor_repair(linebreak, trailing_new
     if trailing_newline:
         rawdata += linebreak
 
-    df = TrueLog100Parser().do_parse(rawdata, "project", "thing")
+    df = TrueLog100Parser().do_parse(rawdata, "thing")
 
     assert df.shape == (2, 63)
     assert list(df.columns) == list(range(1, 64))
@@ -218,9 +218,9 @@ def test_header_metadata_is_appended_after_sensor_repair(linebreak, trailing_new
 def test_header_metadata_does_not_leak_between_files():
     parser = TrueLog100Parser()
     row = TIMESTAMP + ",1" * 60
-    first = parser.do_parse("1234,7,6.38\n" + row, "project", "thing")
-    second = parser.do_parse("5678,8,6.40\n" + row, "project", "thing")
-    headerless = parser.do_parse(row, "project", "thing")
+    first = parser.do_parse("1234,7,6.38\n" + row, "thing")
+    second = parser.do_parse("5678,8,6.40\n" + row, "thing")
+    headerless = parser.do_parse(row, "thing")
     assert first.iloc[0].loc[61:63].tolist() == [1234, 7, 6.38]
     assert second.iloc[0].loc[61:63].tolist() == [5678, 8, 6.40]
     assert headerless.shape == (1, 60)
@@ -228,7 +228,7 @@ def test_header_metadata_does_not_leak_between_files():
 
 def test_header_and_footer_without_measurements():
     with pytest.raises(EmptyDataError):
-        TrueLog100Parser().do_parse("1234,7,6.38\nChecksum=5254", "project", "thing")
+        TrueLog100Parser().do_parse("1234,7,6.38\nChecksum=5254", "thing")
 
 
 def test_actual_tru_file():
@@ -236,7 +236,7 @@ def test_actual_tru_file():
     # Decode bytes directly to exercise the original Windows line endings.
     rawdata = fixture.read_bytes().decode("utf-8")
     parser = get_parser("truelog100", None)
-    df = parser.do_parse(rawdata, "project", "thing")
+    df = parser.do_parse(rawdata, "thing")
 
     assert df.shape == (40, 63)
     assert list(df.columns) == list(range(1, 64))
@@ -253,6 +253,6 @@ def test_actual_tru_file():
     assert df[61].tolist() == [4] * 40
     assert df[62].tolist() == [20] * 40
     assert df[63].tolist() == [6.52] * 40
-    result = parser.parse(rawdata, ParserContext("thing", "file", "project"))
+    result = parser.parse(rawdata, ParserContext("thing", "file"))
     assert result.start_date == "2021-05-10T09:34:35+01:00"
     assert result.end_date == "2021-05-10T16:04:35+01:00"

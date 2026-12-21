@@ -64,7 +64,7 @@ class PandasParser(AbcParser):
         return df, timestamps
 
     def parse(self, rawdata: Any, context: ParserContext) -> ParserResult:
-        df = self.do_parse(rawdata, context.project_name, context.thing_uuid)
+        df = self.do_parse(rawdata, context.thing_uuid)
         observations, emitted = self._convert(df, context.origin, context.parser_uuid)
         result = ParserResult(observations, row_count=len(df))
         if not observations:
@@ -83,9 +83,7 @@ class PandasParser(AbcParser):
         return result
 
     @abstractmethod
-    def do_parse(
-        self, rawdata: Any, project_name: str | None, thing_uuid: str
-    ) -> pd.DataFrame:
+    def do_parse(self, rawdata: Any, thing_uuid: str) -> pd.DataFrame:
         raise NotImplementedError
 
     def to_observations(

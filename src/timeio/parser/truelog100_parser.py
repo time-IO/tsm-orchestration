@@ -20,7 +20,6 @@ DEFAULT_SETTINGS = {
     # Keep zero-based positions, including appended metadata at 61–63.
     "header": None,
     "names": None,
-    "duplicate": False,
     "skiprows": 0,
     "skipfooter": 0,
     "comment": None,
@@ -100,7 +99,5 @@ class TrueLog100Parser(CsvParser):
 
         return "\n".join(lines)
 
-    def do_parse(
-        self, rawdata: str, project_name: str | None, thing_uuid: str
-    ) -> pd.DataFrame:
-        return super().do_parse(self._cleanup(rawdata), project_name, thing_uuid)
+    def do_parse(self, rawdata: str, thing_uuid: str) -> pd.DataFrame:
+        return super().do_parse(self._cleanup(rawdata), thing_uuid)

@@ -42,7 +42,7 @@ def test_parsing(settings, columns):
         "timestamp_columns": [{"column": 1, "format": "%Y/%m/%d %H:%M:%S"}],
     }
     parser = CsvParser({**base_settings, **settings})
-    df = parser.do_parse(RAWDATA.strip(), "project", "thing")
+    df = parser.do_parse(RAWDATA.strip(), "thing")
 
     assert df.columns[[1, 3, 7]].equals(pd.Index(columns))
     assert df.iloc[:, 2].tolist() == [989.7, 989.74, 989.76]
@@ -70,7 +70,7 @@ def test_dirty_data_parsing():
     }
 
     parser = CsvParser(settings)
-    df = parser.do_parse(DIRTYDATA, "project", "thing")
+    df = parser.do_parse(DIRTYDATA, "thing")
 
     assert pd.api.types.is_numeric_dtype(df[2])
     assert pd.api.types.is_string_dtype(df[3])
@@ -117,7 +117,7 @@ def test_multi_date_column_parsing():
         ],
     }
     parser = CsvParser(settings)
-    df = parser.do_parse(MULTIDATECOLUMDATA.strip(), "project", "thing")
+    df = parser.do_parse(MULTIDATECOLUMDATA.strip(), "thing")
 
     assert df.index.equals(
         pd.to_datetime(
@@ -151,7 +151,7 @@ def test_empty_col_csv():
         "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d %H:%M:%S"}],
     }
     parser = CsvParser(settings)
-    df = parser.do_parse(RAWDATA_EMPTY_COLS, "project", "thing")
+    df = parser.do_parse(RAWDATA_EMPTY_COLS, "thing")
     assert df.shape == (3, 6)
 
 
@@ -172,7 +172,7 @@ def test_with_ms():
     }
 
     parser = CsvParser(settings)
-    df = parser.do_parse(RAWDATA_WITH_MS, "project", "thing")
+    df = parser.do_parse(RAWDATA_WITH_MS, "thing")
     obs = parser.to_observations(df, origin="test")
     expected_df_index = pd.DatetimeIndex(
         [
@@ -218,7 +218,7 @@ def test_custom_names(settings, expected_columns, expected_index_name):
         "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d %H:%M:%S.%f"}],
     }
     parser = CsvParser({**base_settings, **settings})
-    df = parser.do_parse(RAWDATA_WITHOUT_HEADER, "project", "thing")
+    df = parser.do_parse(RAWDATA_WITHOUT_HEADER, "thing")
     assert list(df.columns) == expected_columns
     assert df.index.name == expected_index_name
 
@@ -237,7 +237,7 @@ def test_custom_names_error():
         ParsingError,
         match="Number of custom column names does not match number of columns in CSV.",
     ):
-        paser.do_parse(RAWDATA_WITHOUT_HEADER, "project", "thing")
+        paser.do_parse(RAWDATA_WITHOUT_HEADER, "thing")
 
 
 RAWDATA_WITHOUT_TZ = """time,var1,var2,var3
@@ -296,7 +296,7 @@ def test_tz(settings, rawdata, expected_index):
         "skipfooter": 0,
     }
     parser = CsvParser({**base_settings, **settings})
-    df = parser.do_parse(rawdata, "project", "thing")
+    df = parser.do_parse(rawdata, "thing")
     assert df.index.equals(expected_index)
 
 
@@ -311,7 +311,7 @@ def test_tz_conversion():
         "timezone": "Europe/Berlin",
     }
     parser = CsvParser(settings)
-    df = parser.do_parse(RAWDATA_WITH_TZ, "project", "thing")
+    df = parser.do_parse(RAWDATA_WITH_TZ, "thing")
     assert str(df.index.tz) == "Europe/Berlin"
 
 
@@ -349,7 +349,7 @@ def test_dst_fallback_preserves_repeated_hour(header, split_timestamp):
         }
     )
 
-    df = parser.do_parse(rawdata, "project", "thing")
+    df = parser.do_parse(rawdata, "thing")
 
     expected_utc = pd.to_datetime(
         [
@@ -407,7 +407,7 @@ def test_skipping_and_comments_with_header(settings):
         "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d %H:%M:%S"}],
     }
     parser = CsvParser({**base_settings, **settings})
-    df = parser.do_parse(RAWDATA_SKIP_WITH_HEADER, "project", "thing")
+    df = parser.do_parse(RAWDATA_SKIP_WITH_HEADER, "thing")
     expected_index = pd.DatetimeIndex(
         ["2025-01-01 00:00:00", "2025-01-01 00:10:00", "2025-01-01 00:20:00"],
         name="time",
@@ -447,7 +447,7 @@ def test_skipping_and_comments_without_header(settings):
         "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d %H:%M:%S"}],
     }
     parser = CsvParser({**base_settings, **settings})
-    df = parser.do_parse(RAWDATA_SKIP_WITHOUT_HEADER, "project", "thing")
+    df = parser.do_parse(RAWDATA_SKIP_WITHOUT_HEADER, "thing")
     expected_index = pd.DatetimeIndex(
         ["2025-01-01 00:00:00", "2025-01-01 00:10:00", "2025-01-01 00:20:00"],
         name="time",
@@ -477,7 +477,7 @@ def test_skiprows():
         "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d %H:%M:%S"}],
     }
     parser = CsvParser({**settings})
-    df = parser.do_parse(RAWDATA_SKIP_ROWS, "project", "thing")
+    df = parser.do_parse(RAWDATA_SKIP_ROWS, "thing")
     expected_index = pd.DatetimeIndex(
         ["2025-01-01 00:00:00", "2025-01-01 00:10:00", "2025-01-01 00:20:00"],
         name="datetime",
@@ -498,7 +498,7 @@ def test_empty_file():
     }
     parser = CsvParser({**settings})
     with pytest.raises(EmptyDataError):
-        parser.do_parse("", "project", "thing")
+        parser.do_parse("", "thing")
 
 
 RAWDATA_WITH_UNIX_S = """time,var1,var2,var3
@@ -518,7 +518,7 @@ def test_unix_seconds_timestamp():
         "timestamp_columns": [{"column": 0, "format": "UNIX_S"}],
     }
     parser = CsvParser(settings)
-    df = parser.do_parse(RAWDATA_WITH_UNIX_S, "project", "thing")
+    df = parser.do_parse(RAWDATA_WITH_UNIX_S, "thing")
 
     expected_index = pd.DatetimeIndex(
         [
@@ -555,7 +555,7 @@ def test_unix_miliseconds_timestamp():
         "timestamp_columns": [{"column": 0, "format": "UNIX_MS"}],
     }
     parser = CsvParser(settings)
-    df = parser.do_parse(RAWDATA_WITH_UNIX_MS, "project", "thing")
+    df = parser.do_parse(RAWDATA_WITH_UNIX_MS, "thing")
 
     expected_index = pd.DatetimeIndex(
         [
@@ -578,7 +578,7 @@ def test_unix_miliseconds_timestamp():
 def _parse_frame(frame):
     parser = get_parser("csv")
     with patch.object(parser, "do_parse", return_value=frame):
-        return parser.parse("input", ParserContext("thing", "bucket/file", "schema"))
+        return parser.parse("input", ParserContext("thing", "bucket/file"))
 
 
 def test_native_index_handles_dst_fold_unsorted_rows_and_missing_extremes():
@@ -654,6 +654,49 @@ def test_pandas_range_does_not_read_back_serialized_observations():
         "timeio.parser.mqtt_parser._date_range",
         side_effect=AssertionError("unexpected timestamp reparse"),
     ):
-        result = parser.parse("input", ParserContext("thing", "bucket/file", "schema"))
+        result = parser.parse("input", ParserContext("thing", "bucket/file"))
     assert result.start_date == "2025-01-01T00:00:00"
     assert result.end_date == "2025-01-02T00:00:00"
+
+
+@pytest.mark.parametrize(
+    "legacy_settings",
+    [
+        {"duplicate": True},
+        {"pandas_read_csv": {"duplicate": True}},
+        {"pandas_read_csv": {"duplicate": False}},
+    ],
+)
+def test_retired_duplicate_setting_emits_only_header_datastreams(legacy_settings):
+    parser = CsvParser(
+        {
+            "header": 0,
+            "delimiter": ",",
+            "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d"}],
+            **legacy_settings,
+        }
+    )
+    result = parser.parse(
+        "time,temperature,humidity\n2025-01-01,21.5,65",
+        ParserContext("thing", "bucket/file.csv"),
+    )
+    assert result.observation_count == 2
+    assert {
+        ob["datastream_pos"]: ob["result_number"] for ob in result.observations
+    } == {
+        "temperature": 21.5,
+        "humidity": 65,
+    }
+
+
+def test_headerless_csv_keeps_positional_datastreams_after_column_selection():
+    parser = CsvParser(
+        {
+            "timestamp_columns": [{"column": 0, "format": "%Y-%m-%d"}],
+            "pandas_read_csv": {"usecols": [0, 2], "duplicate": True},
+        }
+    )
+    result = parser.parse("2025-01-01,ignored,42", ParserContext("thing", "file"))
+    (observation,) = result.observations
+    assert observation["datastream_pos"] == "1"
+    assert observation["result_number"] == 42

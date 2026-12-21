@@ -14,7 +14,6 @@ class ParserContext:
 
     thing_uuid: str
     origin: str
-    project_name: str | None = None
     parser_uuid: str | None = None
 
 

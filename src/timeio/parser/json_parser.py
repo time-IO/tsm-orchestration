@@ -119,12 +119,7 @@ class JsonParser(PandasParser):
         df.index = dt_index
         return df
 
-    def do_parse(
-        self,
-        rawdata: str,
-        project_name,
-        thing_uuid,
-    ) -> pd.DataFrame:
+    def do_parse(self, rawdata: str, thing_uuid: str) -> pd.DataFrame:
         self.logger.info(self.settings)
         comment = self.settings.get("comment")
         measurement_key = self.settings.get("measurement_key")

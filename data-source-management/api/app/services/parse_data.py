@@ -60,7 +60,7 @@ def parse_data_with_parser(parser: PandasParser, raw_data: str):
         warnings.simplefilter("always", ParsingWarning)
 
         try:
-            df = parser.do_parse(raw_data.strip(), "project", "thing")
+            df = parser.do_parse(raw_data.strip(), "thing")
         except Exception as e:
             logger.error("Error: %s", e, exc_info=True)
             return ParsedDataResponse(

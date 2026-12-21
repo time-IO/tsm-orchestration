@@ -38,7 +38,7 @@ def test_parsing():
         "comment": "//",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(RAWDATA.strip(), "thing", "project")
+    df = parser.do_parse(RAWDATA.strip(), "thing")
 
     assert df.columns.tolist() == [
         "Frame_count",
@@ -89,7 +89,7 @@ def test_multi_date_column_parsing():
         "comment": "?",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(MULTIDATECOLUMDATA.strip(), "thing", "project")
+    df = parser.do_parse(MULTIDATECOLUMDATA.strip(), "thing")
 
     assert df.columns.tolist() == [
         "Frame_count",
@@ -145,7 +145,7 @@ def test_nested_json_parsing():
         "comment": "#",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(NESTEDDATA.strip(), "thing", "project")
+    df = parser.do_parse(NESTEDDATA.strip(), "thing")
 
     assert df.columns.tolist() == [
         "Parameters.Frame_count",
@@ -208,7 +208,7 @@ def test_array_json_parsing():
         "timestamp_keys": [{"key": "Datetime", "format": "%Y-%m-%dT%H:%M:%S"}],
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(ARRAYDATA.strip(), "thing", "project")
+    df = parser.do_parse(ARRAYDATA.strip(), "thing")
 
     assert df.columns.tolist() == [
         "Frame_count",
@@ -253,7 +253,7 @@ def test_unix_seconds_timestamp():
     }
 
     parser = JsonParser(settings)
-    df = parser.do_parse(UNIX_S_DATA, "thing", "project")
+    df = parser.do_parse(UNIX_S_DATA, "thing")
 
     expected_index = pd.DatetimeIndex(
         [
@@ -294,7 +294,7 @@ def test_unix_milliseconds_timestamp():
     }
 
     parser = JsonParser(settings)
-    df = parser.do_parse(UNIX_MS_DATA, "thing", "project")
+    df = parser.do_parse(UNIX_MS_DATA, "thing")
 
     expected_index = pd.DatetimeIndex(
         [
@@ -321,7 +321,7 @@ def test_measurement_key_extracts_nested_object():
         "timezone": "UTC",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(LORAWAN_DATA.strip(), "thing", "project")
+    df = parser.do_parse(LORAWAN_DATA.strip(), "thing")
 
     assert df.columns.tolist() == [
         "Firmware_version_THL",
@@ -344,7 +344,7 @@ def test_measurement_key_localizes_timezone():
         "timezone": "UTC",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(LORAWAN_DATA.strip(), "thing", "project")
+    df = parser.do_parse(LORAWAN_DATA.strip(), "thing")
 
     expected_index = pd.DatetimeIndex(["2025-01-13 23:15:11"], tz="UTC")
     assert df.index.equals(expected_index)
@@ -359,7 +359,7 @@ def test_missing_measurement_key_raises_parsing_error():
     parser = JsonParser(settings)
 
     with pytest.raises(ParsingError, match="Measurement key"):
-        parser.do_parse(LORAWAN_DATA.strip(), "thing", "project")
+        parser.do_parse(LORAWAN_DATA.strip(), "thing")
 
 
 def test_without_measurement_key_and_timezone_keeps_root_and_naive_index():
@@ -368,7 +368,7 @@ def test_without_measurement_key_and_timezone_keeps_root_and_naive_index():
         "comment": "//",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(RAWDATA.strip(), "thing", "project")
+    df = parser.do_parse(RAWDATA.strip(), "thing")
 
     # unchanged behavior: no timezone configured -> naive index
     assert df.index.tz is None
@@ -382,7 +382,7 @@ def test_excluded_keys_removes_keys_from_root():
         "excluded_keys": ["Illuminance"],
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(RAWDATA.strip(), "thing", "project")
+    df = parser.do_parse(RAWDATA.strip(), "thing")
 
     assert "Illuminance" not in df.columns
 
@@ -395,7 +395,7 @@ def test_excluded_keys_removes_keys_from_measurement_key_object():
         "excluded_keys": ["Illuminance", "Datetime_valid"],
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(LORAWAN_DATA.strip(), "thing", "project")
+    df = parser.do_parse(LORAWAN_DATA.strip(), "thing")
 
     assert "Illuminance" not in df.columns
     assert "Datetime_valid" not in df.columns
@@ -408,7 +408,7 @@ def test_excluded_keys_on_array_data():
         "excluded_keys": ["Illuminance"],
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(ARRAYDATA.strip(), "thing", "project")
+    df = parser.do_parse(ARRAYDATA.strip(), "thing")
 
     assert "Illuminance" not in df.columns
     assert df["Frame_count"].tolist() == [123, 124, 125]
@@ -420,7 +420,7 @@ def test_without_excluded_keys_keeps_all_columns():
         "comment": "//",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(RAWDATA.strip(), "thing", "project")
+    df = parser.do_parse(RAWDATA.strip(), "thing")
 
     assert "Frame_count" in df.columns
 
@@ -437,7 +437,7 @@ def test_lina13_measurement_key_with_unix_ms_timestamp_per_row():
         "timezone": "UTC",
     }
     parser = JsonParser(settings)
-    df = parser.do_parse(LINA13_SENSOR_DATA.strip(), "thing", "project")
+    df = parser.do_parse(LINA13_SENSOR_DATA.strip(), "thing")
 
     # root-level metadata (proband-id, sensor-id, calib-*) must be gone
     assert "proband-id" not in df.columns

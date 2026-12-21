@@ -64,7 +64,6 @@ class ParserJobHandler(AbstractHandler):
 
         thing = Thing.from_s3_bucket_name(bucket_name, dsn=self.dsmdb_dsn)
         thing_uuid = thing.uuid
-        schema = thing.project.database.schema
         pattern = thing.s3_store.filename_pattern
         if not fnmatch.fnmatch(filename, pattern):
             logger.debug(f"{filename} is excluded by filename_pattern {pattern!r}")
@@ -111,7 +110,6 @@ class ParserJobHandler(AbstractHandler):
         context = ParserContext(
             thing_uuid=str(thing_uuid),
             origin=source_uri,
-            project_name=schema,
             parser_uuid=str(parser_uuid),
         )
 

@@ -9,10 +9,14 @@ itself. This tests the full stack: router -> repository -> database.
 import io
 import json
 import warnings
+from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
 from sqlmodel import Session
 from starlette.datastructures import UploadFile
 from timeio.errors import ParsingWarning
@@ -166,7 +170,7 @@ def test_validate_passes_translated_settings_and_data_to_parser(client, base_dat
         }
     )
     do_parse = MockCsvParser.return_value.do_parse
-    do_parse.assert_called_once_with(file_content, "project", "thing")
+    do_parse.assert_called_once_with(file_content, "thing")
 
 
 def test_validate_returns_parsed_data_from_parser_as_response(client, base_data):
@@ -269,3 +273,40 @@ def test_read_one_wrong_group_returns_404(client, base_data, other_group_data):
 
     response = client.get(f"{BASE_PATH}/{parser_id}")
     assert response.status_code == 404
+
+
+def test_migration_removes_only_legacy_duplicate_setting():
+    scripts = ScriptDirectory(str(Path(__file__).parents[2] / "alembic"))
+    migration = scripts.get_revision("efaabc6bafe9").module
+    with engine.begin() as conn:
+        # Shadow the real table for this connection only.
+        conn.exec_driver_sql(
+            "CREATE TEMP TABLE parser_csv (id int PRIMARY KEY, pandas_read_csv json) ON COMMIT DROP"
+        )
+        conn.exec_driver_sql("""
+            INSERT INTO parser_csv VALUES
+                (1, '{"duplicate": true, "na_values": ["-999"], "dtype": {"duplicate": "str"}}'),
+                (2, '{"duplicate": false}'),
+                (3, '{"duplicate": null, "decimal": ","}'),
+                (4, '{"skiprows": 2}'),
+                (5, NULL),
+                (6, 'null'),
+                (7, '["duplicate"]')
+            """)
+        expected = [
+            (1, {"na_values": ["-999"], "dtype": {"duplicate": "str"}}, False),
+            (2, {}, False),
+            (3, {"decimal": ","}, False),
+            (4, {"skiprows": 2}, False),
+            (5, None, True),
+            (6, None, False),
+            (7, ["duplicate"], False),
+        ]
+        query = "SELECT id, pandas_read_csv, pandas_read_csv IS NULL FROM parser_csv ORDER BY id"
+        with Operations.context(MigrationContext.configure(conn)):
+            migration.upgrade()
+            assert conn.exec_driver_sql(query).all() == expected
+            migration.downgrade()
+            assert conn.exec_driver_sql(query).all() == expected
+            migration.upgrade()
+            assert conn.exec_driver_sql(query).all() == expected
