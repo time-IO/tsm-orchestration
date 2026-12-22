@@ -13,8 +13,8 @@ $$
             RETURN;
         END IF;
 
-        -- Map each selected datastream to its new id. new_id stays NULL if the project has
-        -- no link, several links (split datastream) or only a link on another thing.
+        -- Map each selected datastream to its new id. new_id stays NULL if the thing of the
+        -- datastream has no link or several links (split datastream) for its device property.
         CREATE TEMP TABLE qc_datastream_migration ON COMMIT DROP AS
         SELECT s.id                                 AS setting_id,
                s.name                               AS setting_name,
@@ -26,10 +26,7 @@ $$
                e.element #>> '{Thing,@iot.id}'      AS thing_id,
                e.element ->> 'alias'                AS old_alias,
                links.ids                            AS link_ids,
-               CASE
-                   WHEN cardinality(links.ids) = 1 AND links.thing_ids[1]::text = e.element #>> '{Thing,@iot.id}'
-                       THEN links.ids[1]
-               END                                  AS new_id,
+               CASE WHEN cardinality(links.ids) = 1 THEN links.ids[1] END AS new_id,
                NULL::text                           AS new_alias
         FROM dsm_db.quality_control_function_argument a
         JOIN dsm_db.quality_control_function f ON f.id = a.quality_control_function_id
@@ -43,11 +40,11 @@ $$
             END
         ) WITH ORDINALITY AS e(element, ord)
         LEFT JOIN LATERAL (
-            SELECT array_agg(l.id ORDER BY l.id)               AS ids,
-                   array_agg(m.configuration_id ORDER BY l.id) AS thing_ids
+            SELECT array_agg(l.id ORDER BY l.id) AS ids
             FROM public.sms_datastream_link l
             JOIN public.sms_device_mount_action m ON m.id = l.device_mount_action_id
             WHERE l.device_property_id::text = e.element ->> '@iot.id'
+              AND m.configuration_id::text = e.element #>> '{Thing,@iot.id}'
               AND lower(l.datasource_id) = lower(d.username)
         ) links ON true
         WHERE a.type = 'datastream'
@@ -67,6 +64,19 @@ $$
                             ELSE old_alias
                         END
         WHERE new_id IS NOT NULL;
+
+        CREATE TEMP TABLE qc_alias_collision ON COMMIT DROP AS
+        SELECT DISTINCT m.function_id, m.setting_id, m.setting_name, m.new_alias AS alias
+        FROM qc_datastream_migration m
+        JOIN qc_datastream_migration u ON u.function_id = m.function_id
+        WHERE m.new_id IS NOT NULL
+          AND m.new_alias <> m.old_alias
+          AND u.new_id IS NULL
+          AND u.old_alias = m.new_alias;
+
+        UPDATE qc_datastream_migration
+        SET new_alias = old_alias
+        WHERE function_id IN (SELECT function_id FROM qc_alias_collision);
 
         -- Replace id, alias and STA links of the migrated datastreams within the arguments.
         -- Datastreams without a new id and all other fields are kept.
@@ -104,8 +114,7 @@ $$
         )::json
         WHERE a.id IN (SELECT argument_id FROM qc_datastream_migration WHERE new_id IS NOT NULL);
 
-        -- Replace the renamed aliases in function expressions. Expressions are skipped if a
-        -- new alias equals the alias of a datastream that was not migrated.
+        -- Replace the renamed aliases in function expressions.
         FOR rec IN
             SELECT a.id,
                    a.input::jsonb ->> 'value' AS expression,
@@ -125,13 +134,6 @@ $$
             ) r ON r.function_id = a.quality_control_function_id
             WHERE a.type = 'function'
               AND jsonb_typeof(a.input::jsonb -> 'value') = 'string'
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM qc_datastream_migration m
-                  WHERE m.function_id = a.quality_control_function_id
-                    AND m.new_id IS NULL
-                    AND m.old_alias = ANY (r.new_aliases)
-              )
             LOOP
                 expression := rec.expression;
                 -- Replace via placeholders, as a new alias may equal the old alias of another
@@ -164,6 +166,16 @@ $$
                             THEN 'split into datastream links ' || array_to_string(rec.link_ids, ', ')
                         ELSE 'no matching datastream link'
                     END;
+            END LOOP;
+
+        FOR rec IN
+            SELECT function_id, setting_id, setting_name, string_agg(alias, ', ' ORDER BY alias) AS aliases
+            FROM qc_alias_collision
+            GROUP BY function_id, setting_id, setting_name
+            ORDER BY setting_id, function_id
+            LOOP
+                RAISE WARNING 'QC setting % (%), function %: aliases kept, new alias % already used by a datastream that was not migrated',
+                    rec.setting_id, rec.setting_name, rec.function_id, rec.aliases;
             END LOOP;
     END
 $$;
