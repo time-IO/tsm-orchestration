@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import uuid
 
 import psycopg
@@ -54,7 +52,7 @@ def test_single_link_replaces_id_and_alias(dsm):
     }
 
 
-@pytest.mark.parametrize("mounts", [(10, 10), (10, 11), (10, 20)])
+@pytest.mark.parametrize("mounts", [(10, 10), (10, 11)])
 def test_split_stream_is_kept_and_reported(dsm, mounts):
     add_link(dsm, 90, 12, mount=mounts[0])
     add_link(dsm, 91, 12, mount=mounts[1])
@@ -78,21 +76,78 @@ def test_only_unambiguous_streams_of_an_argument_are_migrated(dsm):
     assert args["function"] == "T1S93 + T1S13"
 
 
-def test_expression_is_kept_if_new_alias_collides_with_split_stream(dsm):
+def test_aliases_are_kept_if_new_alias_collides_with_split_stream(dsm):
+    add_link(dsm, 13, 14)
+    add_link(dsm, 95, 15)
+    add_link(dsm, 91, 13)
+    add_link(dsm, 92, 13, mount=11)
+    func = add_function(
+        dsm, [ds(14), ds(15), ds(13)], expression="T1S14 + T1S15 + T1S13"
+    )
+    split, collision = migrate(dsm)
+    assert "datastream 13 on thing 1 not migrated" in split
+    assert f"function {func}: aliases kept, new alias T1S13" in collision
+    args = read_args(dsm, func)
+    assert args["field"] == [
+        moved(ds(14), 13, alias="T1S14"),
+        moved(ds(15), 95, alias="T1S15"),
+        ds(13),
+    ]
+    assert args["function"] == "T1S14 + T1S15 + T1S13"
+
+
+def test_aliases_are_kept_on_collision_across_arguments(dsm):
     add_link(dsm, 13, 14)
     add_link(dsm, 91, 13)
     add_link(dsm, 92, 13, mount=11)
-    func = add_function(dsm, [ds(14), ds(13)], expression="T1S14 + T1S13")
-    assert len(migrate(dsm)) == 1
-    assert read_args(dsm, func)["function"] == "T1S14 + T1S13"
+    func = add_function(dsm, [ds(14)], [ds(13)])
+    assert len(migrate(dsm)) == 2
+    args = read_args(dsm, func)
+    assert args["field"] == [moved(ds(14), 13, alias="T1S14")]
+    assert args["target"] == [ds(13)]
 
 
-def test_expression_with_split_stream_on_other_thing(dsm):
+def test_alias_collision_only_affects_its_function(dsm):
+    add_link(dsm, 13, 14)
+    add_link(dsm, 91, 13)
+    add_link(dsm, 92, 13, mount=11)
+    colliding = add_function(dsm, [ds(14), ds(13)], expression="T1S14 + T1S13")
+    other = add_function(dsm, [ds(14)], expression="T1S14 > 3")
+    assert len(migrate(dsm)) == 2
+    assert read_args(dsm, colliding)["function"] == "T1S14 + T1S13"
+    assert read_args(dsm, other) == {
+        "field": [moved(ds(14), 13)],
+        "function": "T1S13 > 3",
+        "flag": 12,
+    }
+
+
+def test_no_alias_collision_with_unmigrated_stream_of_other_thing(dsm):
+    add_link(dsm, 13, 12)
+    func = add_function(dsm, [ds(12), ds(13, thing=2)], expression="T1S12 + T2S13")
+    (warning,) = migrate(dsm)
+    assert "datastream 13 on thing 2" in warning
+    args = read_args(dsm, func)
+    assert args["field"] == [moved(ds(12), 13), ds(13, thing=2)]
+    assert args["function"] == "T1S13 + T2S13"
+
+
+def test_same_property_on_other_thing_is_no_split(dsm):
+    add_link(dsm, 90, 12, mount=10)
+    add_link(dsm, 91, 12, mount=20)
+    func = add_function(dsm, [ds(12), ds(12, thing=2)], expression="T1S12 - T2S12")
+    assert migrate(dsm) == []
+    args = read_args(dsm, func)
+    assert args["field"] == [moved(ds(12), 90), moved(ds(12, thing=2), 91)]
+    assert args["function"] == "T1S90 - T2S91"
+
+
+def test_expression_with_same_property_on_other_thing(dsm):
     add_link(dsm, 76, 73, mount=20)
     add_link(dsm, 2, 2, mount=10)
     add_link(dsm, 71, 2, mount=20)
     func = add_function(dsm, [ds(73, thing=2), ds(2)], expression="(T1S2 + T2S73)")
-    assert len(migrate(dsm)) == 1
+    assert migrate(dsm) == []
     args = read_args(dsm, func)
     assert args["field"] == [moved(ds(73, thing=2), 76), ds(2)]
     assert args["function"] == "(T1S2 + T2S76)"
@@ -154,7 +209,19 @@ def test_unlinked_stream_is_kept_and_reported(dsm):
     add_link(dsm, 91, 12, mount=20)
     func = add_function(dsm, [ds(12)])
     (warning,) = migrate(dsm)
-    assert "no matching datastream link" in warning
+    assert (
+        "datastream 12 on thing 1 not migrated, no matching datastream link" in warning
+    )
+    assert read_args(dsm, func)["field"] == [ds(12)]
+
+
+def test_setting_without_project_is_kept_and_reported(dsm):
+    add_link(dsm, 90, 12)
+    func = add_function(dsm, [ds(12)], group=3)
+    (warning,) = migrate(dsm)
+    assert (
+        "datastream 12 on thing 1 not migrated, no matching datastream link" in warning
+    )
     assert read_args(dsm, func)["field"] == [ds(12)]
 
 
