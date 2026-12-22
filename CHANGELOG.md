@@ -17,13 +17,15 @@ When adding a changelog entry, ensure the following:
 - Incorrect error message when creating a datastream for required target property of a QC function ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/845))
 - The external SFTP sync worker no longer crashes on things with password login or a missing raw data bucket; the error is written to the thing's journal ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/847))
 - Timestamp formats now accept `%z` as a valid token ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/846))
-- Fixed label for end date form field in dialog to trigger external api sync ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849)) 
+- Fixed label for end date form field in dialog to trigger external api sync ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849))
 - Quality control no longer misses data from external API syncs ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/851))
 - QC results for a new target datastream no longer end up in another ingest ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/838))
 - 'Pandas read csv' now has an effect on previewed data in the parser validation ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/860))
 - Permission group search now finds all matching entries instead of already fetched entries only. The non-visible group prefix is excluded by the filter ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/859))
 
 ### Changed
+- File and MQTT parsers now share a common interface ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/863))
+- CSV ingestion no longer duplicates measurements under both column names and positions ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/863))
 - New main builds are deployed automatically to the stage instance instead of the test instance ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/858))
 - The page for creating a new ingest groups the ingest types by protocol and explains each type with a help dialog ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/824))
 - Change destination of timestamp format help button to strftime reference and sandbox ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849))
