@@ -7,6 +7,8 @@ $$
         expression text;
         marker     text;
     BEGIN
+        PERFORM set_config('client_min_messages', 'notice', true);
+
         -- Check whether DSM tables already exist.
         IF to_regclass('dsm_db.quality_control_function_argument') IS NULL THEN
             RAISE NOTICE 'No QC settings found, skipping datastream id migration';
