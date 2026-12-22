@@ -589,8 +589,39 @@ class TtnApiSyncer(ExtApiSyncer):
                 "Accept": "text/event-stream",
             },
         )
-        rep = self.cleanup_json(res.text)
-        return {"response": json.loads(rep), "url": url}
+        try:
+            entries = json.loads(self.cleanup_json(res.text))
+        except json.JSONDecodeError as exc:
+            requests_made = " -> ".join(
+                f"{urlparse(response.request.url).path or '/'} ({response.status_code})"
+                for response in [*res.history, res]
+            )
+            raise ExtApiRequestError(
+                "Expected newline-delimited JSON from TTN Storage Integration. "
+                f"Configured path: {urlparse(url).path or '/'}. "
+                f"HTTP request paths and statuses: {requests_made}."
+            ) from exc
+
+        decoded = []
+        for entry in entries:
+            try:
+                msg = entry["result"]["uplink_message"]
+            except (KeyError, TypeError) as exc:
+                raise ExtApiRequestError("Expected TTN uplink records.") from exc
+            if msg.get("decoded_payload") is not None:
+                decoded.append(entry)
+
+        data = {"response": decoded, "url": url}
+        skipped = len(entries) - len(decoded)
+        if skipped:
+            warning = (
+                f"Skipped {skipped} of {len(entries)} TTN uplinks without "
+                "decoded_payload. Check the TTN payload formatter."
+            )
+            if not decoded:
+                raise ExtApiRequestError(warning)
+            raise ExtApiPartialResult(warning, data)
+        return data
 
     def do_parse(self, api_response):
         bodies = []
@@ -617,11 +648,8 @@ class TtnApiSyncer(ExtApiSyncer):
 
     @staticmethod
     def cleanup_json(string: str) -> str:
-        """
-        The json string from the TTN Endpoint is erroneous
-        and not directly parsable -> remove excess comas
-        """
-        rep = ",".join(filter(None, string.split("\n")))
+        """Wrap TTN's newline-delimited records in a JSON array."""
+        rep = ",".join(line for line in string.splitlines() if line.strip())
         return f"[{rep}]".strip()
 
 

@@ -122,3 +122,50 @@ def test_ttn_cleanup_json_skips_empty_lines():
 def test_ttn_cleanup_json_empty_input():
     result = ext_api.TtnApiSyncer.cleanup_json("")
     assert result == "[]"
+
+
+@pytest.fixture
+def fetch_ttn(mock_thing, mock_response):
+    thing = mock_thing({"endpoint_uri": "https://ttn.test", "api_key": "encrypted"})
+
+    def fetch(text, redirected=False):
+        response = mock_response(text=text)
+        response.history = []
+        response.request.url = thing.ext_api.settings["endpoint_uri"]
+        if redirected:
+            initial = mock_response(status_code=302)
+            initial.request.url = "https://ttn.test/?token=secret"
+            response.history = [initial]
+            response.request.url = "https://ttn.test/console/"
+        with (
+            patch("timeio.ext_api.get_crypt_key"),
+            patch("timeio.ext_api.decrypt", return_value="key"),
+            patch(
+                "timeio.ext_api.request_with_handling",
+                return_value=response,
+            ),
+        ):
+            return ext_api.TtnApiSyncer().fetch_api_data(thing, CONTENT)
+
+    return fetch
+
+
+def test_ttn_console_response(fetch_ttn):
+    with pytest.raises(ext_api.ExtApiRequestError, match="Storage Integration") as exc:
+        fetch_ttn("<!doctype html><title>Console</title>", redirected=True)
+    assert "/ (302) -> /console/ (200)" in exc.value.msg
+    assert "secret" not in exc.value.msg
+
+
+def test_ttn_partial_decode(fetch_ttn):
+    raw = '{"result":{"uplink_message":{"frm_payload":"AQ=="}}}'
+    decoded = '{"result":{"uplink_message":{"received_at":"2026-12-22T11:24:10Z","decoded_payload":{"Temp_C":5.04}}}}'
+    with pytest.raises(ext_api.ExtApiPartialResult, match="Skipped 1 of 2") as exc:
+        fetch_ttn(f"{raw}\r\n\r\n{decoded}\r\n")
+    observations = ext_api.TtnApiSyncer().do_parse(exc.value.data)
+    assert [obs["result_number"] for obs in observations] == [5.04]
+
+
+def test_ttn_no_decoded_uplinks(fetch_ttn):
+    with pytest.raises(ext_api.ExtApiRequestError, match="decoded_payload"):
+        fetch_ttn('{"result":{"uplink_message":{"decoded_payload":null}}}')
