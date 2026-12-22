@@ -104,7 +104,11 @@ class PandasParser(AbcParser):
         while to_process:
             chunk = to_process.pop()
             col = str(chunk.name)
-            if pd.api.types.is_bool_dtype(chunk):
+            # Missing values can give a boolean column object dtype.
+            if pd.api.types.is_bool_dtype(chunk) or (
+                pd.api.types.is_object_dtype(chunk)
+                and pd.api.types.infer_dtype(chunk, skipna=True) == "boolean"
+            ):
                 chunk.name = "result_boolean"
                 result_type = ObservationResultType.Bool
             elif pd.api.types.is_numeric_dtype(chunk):

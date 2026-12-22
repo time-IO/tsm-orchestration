@@ -485,3 +485,22 @@ def test_json_boolean_uses_observation_boolean_field():
     assert ob["result_type"] == ObservationResultType.Bool
     assert ob["result_boolean"] is False
     assert "result_number" not in ob
+
+
+def test_json_nullable_boolean_preserves_type_and_skips_null():
+    raw = json.dumps(
+        [
+            {"Datetime": f"2025-01-0{day}T00:00:00", "flag": flag}
+            for day, flag in enumerate([True, None, False], start=1)
+        ]
+    )
+    result = get_parser("json").parse(raw, ParserContext("thing", "bucket/file"))
+
+    first, last = result.observations
+    for ob in result.observations:
+        assert ob["result_type"] == ObservationResultType.Bool
+        assert "result_number" not in ob
+    assert first["result_boolean"] is True
+    assert first["result_time"] == "2025-01-01T00:00:00"
+    assert last["result_boolean"] is False
+    assert last["result_time"] == "2025-01-03T00:00:00"
