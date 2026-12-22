@@ -26,6 +26,7 @@ When adding a changelog entry, ensure the following:
 - Change destination of timestamp format help button to strftime reference and sandbox ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/849))
 - More consistent labels for external APIs across the Data Source Management ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/840))
 - changed DateTimePicker; updated modal for triggering qc setting ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/837))
+- STA datastream IDs have been automatically migrated to match SMS datastream linking IDs; the old ID is available as `properties/legacyId` in STA datastreams ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/862)) ([Wiki](https://codebase.helmholtz.cloud/ufz-tsm/timeio-support/-/wikis/timeio_releases/STA-Datastream-ID-migration))
 
 ### Added
 - QC flags in Grafana STA panels ([Merge Request](https://codebase.helmholtz.cloud/ufz-tsm/tsm-orchestration/-/merge_requests/839))
