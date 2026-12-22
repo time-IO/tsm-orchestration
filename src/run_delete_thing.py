@@ -219,7 +219,7 @@ def get_ids(cursor, thing_uuid):
         return [None] * 7
 
     cursor.execute(
-        """SELECT device_property_id FROM sms_datastream_link where thing_id = %s;""",
+        """SELECT id FROM sms_datastream_link where thing_id = %s;""",
         [thing_uuid],
     )
     ids = ids + ([row[0] for row in cursor.fetchall()],)
